@@ -9,21 +9,32 @@ import { Footage, Word, fontFace as adFonts } from "./Ad";
 // Both keep 130 px clear on each side. The screens are the SiteClip scenes
 // (the app redrawn and animated), frozen for the photo, playing in the reel.
 export const INSTA_FPS = 30;
-const PAD = 130, ACC = "#7c6cff";
+const PAD = 130, ACC = "#F6CE45", FIELD = "#3347F0";   // brand: cobalt field, yellow spark, white type
 const wide = `@font-face{font-family:InterVar;font-weight:100 900;src:url(${staticFile("fonts/inter-var.woff2")}) format("woff2")}
 @font-face{font-family:ArchivoWide;font-weight:900;src:url(${staticFile("fonts/archivo-wide-900.woff2")}) format("woff2")}`;
 
 // An iPhone drawn around a 1080 x 2208 screen. `w` = outer width in px.
-const Phone: React.FC<{ w: number; style?: React.CSSProperties; children: React.ReactNode }> = ({ w, style, children }) => {
-  const b = w * 0.032, sw = w - b * 2, k = sw / 1080, sh = 2208 * k, r = w * 0.155;
-  const btn = (top: number, h: number, left: boolean): React.CSSProperties => ({ position: "absolute", top: top * (sh + b * 2), height: h * (sh + b * 2), width: w * 0.012, [left ? "left" : "right"]: -w * 0.009, borderRadius: w * 0.006, background: "#2a2a2f" } as React.CSSProperties);
-  return <div style={{ position: "absolute", width: w, height: sh + b * 2, ...style }}>
-    <div style={btn(0.19, 0.045, true)} /><div style={btn(0.27, 0.075, true)} /><div style={btn(0.36, 0.075, true)} /><div style={btn(0.3, 0.11, false)} />
-    <div style={{ position: "absolute", inset: 0, borderRadius: r, background: "linear-gradient(145deg,#6b6b73 0%,#2b2b30 18%,#141416 50%,#2f2f35 82%,#5a5a62 100%)", boxShadow: `0 ${w * 0.1}px ${w * 0.16}px rgba(0,0,0,.75)` }} />
-    <div style={{ position: "absolute", inset: b * 0.34, borderRadius: r - b * 0.34, background: "#000" }} />
+const Phone: React.FC<{ w: number; style?: React.CSSProperties; edge?: number; children: React.ReactNode }> = ({ w, style, edge = 0, children }) => {
+  const b = w * 0.034, sw = w - b * 2, k = sw / 1080, sh = 2208 * k, r = w * 0.158, H = sh + b * 2;
+  const band = "linear-gradient(100deg,#8d8f96 0%,#d7d9de 6%,#77797f 13%,#3d3e43 30%,#2a2b2f 52%,#48494f 74%,#a9abb1 90%,#e3e4e8 95%,#7c7e85 100%)";
+  const btn = (top: number, h: number, left: boolean): React.CSSProperties => ({ position: "absolute", top: top * H, height: h * H, width: w * 0.014, [left ? "left" : "right"]: -w * 0.0085, borderRadius: w * 0.007, background: left ? "linear-gradient(90deg,#b9bbc1,#55565c 60%,#2b2c30)" : "linear-gradient(270deg,#b9bbc1,#55565c 60%,#2b2c30)", boxShadow: "0 0 0 1px rgba(0,0,0,.35)" } as React.CSSProperties);
+  const ant = (top: number, left: boolean): React.CSSProperties => ({ position: "absolute", top: top * H, height: w * 0.008, width: b * 0.5, [left ? "left" : "right"]: 0, background: "rgba(0,0,0,.42)" } as React.CSSProperties);
+  // side thickness: the band extruded toward the far side when the phone is turned
+  const slices = Array.from({ length: Math.round(Math.abs(edge)) }, (_, n) => `${(n + 1) * Math.sign(edge)}px ${(n + 1) * 0.35}px 0 ${n % 2 ? "#3a3b40" : "#55575d"}`);
+  return <div style={{ position: "absolute", width: w, height: H, ...style }}>
+    <div style={{ position: "absolute", left: w * 0.06, right: w * 0.06, bottom: -w * 0.07, height: w * 0.16, borderRadius: "50%", background: "radial-gradient(closest-side, rgba(0,0,0,.55), transparent)", filter: `blur(${w * 0.03}px)` }} />
+    <div style={btn(0.185, 0.04, true)} /><div style={btn(0.265, 0.072, true)} /><div style={btn(0.355, 0.072, true)} /><div style={btn(0.3, 0.105, false)} />
+    <div style={{ position: "absolute", inset: 0, borderRadius: r, background: band, boxShadow: [...slices, `0 ${w * 0.07}px ${w * 0.12}px rgba(0,0,0,.45)`].join(", ") }} />
+    <div style={{ position: "absolute", inset: 0, borderRadius: r, boxShadow: "inset 0 0 0 1.5px rgba(255,255,255,.55), inset 0 0 0 3px rgba(0,0,0,.25)" }} />
+    <div style={ant(0.1, true)} /><div style={ant(0.1, false)} /><div style={ant(0.9, true)} /><div style={ant(0.9, false)} />
+    <div style={{ position: "absolute", inset: b * 0.36, borderRadius: r - b * 0.36, background: "#050506", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.08)" }} />
     <div style={{ position: "absolute", left: b, top: b, width: sw, height: sh, borderRadius: r - b, overflow: "hidden", background: "#000" }}>
       <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 2208, transform: `scale(${k})`, transformOrigin: "0 0" }}>{children}</div>
-      <div style={{ position: "absolute", left: "50%", top: sw * 0.032, width: sw * 0.3, height: sw * 0.088, marginLeft: -sw * 0.15, borderRadius: sw * 0.05, background: "#000" }}><div style={{ position: "absolute", right: "16%", top: "30%", width: "13%", height: "40%", borderRadius: "50%", background: "#11131c" }} /></div>
+      <div style={{ position: "absolute", left: "50%", top: sw * 0.03, width: sw * 0.3, height: sw * 0.09, marginLeft: -sw * 0.15, borderRadius: sw * 0.05, background: "#000" }}>
+        <div style={{ position: "absolute", right: "13%", top: "27%", width: "14%", height: "46%", borderRadius: "50%", background: "radial-gradient(circle at 38% 36%, #2b3a66, #0a0d18 62%)", boxShadow: "0 0 0 1px rgba(255,255,255,.06)" }} />
+      </div>
+      <div style={{ position: "absolute", inset: 0, background: "linear-gradient(118deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.05) 22%, transparent 38%, transparent 78%, rgba(255,255,255,.06) 100%)", pointerEvents: "none" }} />
+      <div style={{ position: "absolute", inset: 0, borderRadius: r - b, boxShadow: "inset 0 0 0 1.5px rgba(0,0,0,.55)", pointerEvents: "none" }} />
     </div>
   </div>;
 };
@@ -40,14 +51,14 @@ const Tile: React.FC<{ id: string; size: number }> = ({ id, size }) => { const u
     <div style={{ position: "absolute", inset: size * 0.07, background: "linear-gradient(160deg,#fff 35%,#b9b0ff)", WebkitMaskImage: `url(${url})`, maskImage: `url(${url})`, WebkitMaskSize: "contain", maskSize: "contain", WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat", WebkitMaskPosition: "center", maskPosition: "center" }} />
   </div>; };
 // A colourway for the photo. `hue` turns the app's violet on the phone screen toward the accent.
-type Theme = { name: string; bg: string; ink: string; acc: string; card: string; cardInk: string; cardEdge: string; block: string; blockInk: string; blockEdge: string; soft: string; hue: number };
-const BASE: Theme = { name: "", bg: "#050506", ink: "#fff", acc: ACC, card: "#fff", cardInk: "#0b0b0d", cardEdge: "#cfcfd6", block: ACC, blockInk: "#fff", blockEdge: "#4a3fc4", soft: "#d9d6ee", hue: 0 };
+type Theme = { deep?: string; name: string; bg: string; ink: string; acc: string; card: string; cardInk: string; cardEdge: string; block: string; blockInk: string; blockEdge: string; soft: string; hue: number };
+const BASE: Theme = { name: "", bg: FIELD, ink: "#fff", acc: ACC, card: "#fff", cardInk: "#0b0d1f", cardEdge: "#C5EEF2", block: ACC, blockInk: "#2B3CD6", blockEdge: "#D9AE22", soft: "#C5EEF2", hue: 0, deep: "#2B3CD6" };
 const Photo: React.FC<{ t: Theme }> = ({ t }) => { const cap = (key: string) => <span style={{ color: t.acc, display: "inline-block", transform: "skewX(-9deg)" }}>{key}</span>;
   return <AbsoluteFill style={{ background: t.bg, fontFamily: "InterVar, InterTight, sans-serif", color: t.ink }}>
   <style>{adFonts}</style><style>{wide}</style>
   <div style={{ position: "absolute", left: PAD, top: 92, fontFamily: "InterTight", fontWeight: 800, fontSize: 82, letterSpacing: -2.6, lineHeight: 1.05 }}>Every {cap("lift.")}<br />Every {cap("member.")}</div>
   <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1350, perspective: 2200, perspectiveOrigin: "50% 40%" }}>
-    <div style={{ position: "absolute", left: 356, top: 322, width: 440, transform: "rotateY(-17deg) rotateX(7deg) rotateZ(3deg)", transformOrigin: "50% 50%" }}><Phone w={440} style={{ left: 0, top: 0 }}><div style={{ position: "absolute", inset: 0, filter: t.hue ? `hue-rotate(${t.hue}deg) saturate(1.15)` : "none" }}><Clip start={362} /></div></Phone></div>
+    <div style={{ position: "absolute", left: 356, top: 322, width: 440, transform: "rotateY(-17deg) rotateX(7deg) rotateZ(3deg)", transformOrigin: "50% 50%" }}><Phone w={440} edge={9} style={{ left: 0, top: 0 }}><div style={{ position: "absolute", inset: 0, filter: t.hue ? `hue-rotate(${t.hue}deg) saturate(1.15)` : "none" }}><Clip start={362} /></div></Phone></div>
   </div>
   <div style={{ position: "absolute", left: 494, top: 706, width: 456, transform: "rotate(-3deg)", background: t.card, color: t.cardInk, borderRadius: 34, boxShadow: `0 6px 0 ${t.cardEdge}, 0 50px 90px rgba(0,0,0,${t.bg === "#050506" ? 0.8 : 0.35})`, overflow: "hidden" }}>
     <div style={{ display: "flex", alignItems: "center", gap: 16, padding: "24px 24px 8px" }}>
@@ -57,8 +68,8 @@ const Photo: React.FC<{ t: Theme }> = ({ t }) => { const cap = (key: string) => 
     </div>
     <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", padding: "0 26px 24px" }}>
       <div><div style={{ fontFamily: "ArchivoWide", fontWeight: 900, fontSize: 84, lineHeight: 1.04, letterSpacing: -2, whiteSpace: "nowrap" }}>175<span style={{ fontFamily: "InterVar, InterTight", fontWeight: 700, fontSize: 28, marginLeft: 10, letterSpacing: 0 }}>lb × 3</span></div>
-        <div style={{ fontSize: 22, fontWeight: 600, color: t.block === t.card ? t.cardInk : t.block }}>+10 lb on his best</div></div>
-      <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 100 }}>{[0.52, 0.6, 0.66, 0.74, 1].map((h, i) => <div key={i} style={{ width: 21, height: 100 * h, borderRadius: 6, background: i === 4 ? t.block : t.soft }} />)}</div>
+        <div style={{ fontSize: 22, fontWeight: 600, color: t.deep || (t.block === t.card ? t.cardInk : t.block) }}>+10 lb on his best</div></div>
+      <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 100 }}>{[0.52, 0.6, 0.66, 0.74, 1].map((h, i) => <div key={i} style={{ width: 21, height: 100 * h, borderRadius: 6, background: i === 4 ? (t.deep || t.block) : t.soft }} />)}</div>
     </div>
   </div>
   <div style={{ position: "absolute", left: PAD, top: 992, width: 372, transform: "rotate(4deg)", background: t.block, color: t.blockInk, borderRadius: 30, boxShadow: `0 6px 0 ${t.blockEdge}, 0 44px 80px rgba(0,0,0,${t.bg === "#050506" ? 0.75 : 0.3})`, padding: "22px 26px 24px" }}>
@@ -67,7 +78,7 @@ const Photo: React.FC<{ t: Theme }> = ({ t }) => { const cap = (key: string) => 
   </div>
   <div style={{ position: "absolute", left: PAD, right: PAD, bottom: 62, display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
     <div style={{ fontFamily: "InterTight", fontWeight: 800, fontSize: 46, letterSpacing: -1.5 }}>BERMO<span style={{ color: t.acc }}>.</span></div>
-    <div style={{ fontSize: 24, fontWeight: 600, opacity: 0.75 }}>Custom apps for gyms</div>
+    <div style={{ fontSize: 24, fontWeight: 600, opacity: 0.85 }}>Custom apps for gyms</div>
   </div>
     {t.name ? <div style={{ position: "absolute", right: PAD, top: 96, textAlign: "right", fontSize: 22, fontWeight: 700, letterSpacing: 2, textTransform: "uppercase", opacity: 0.7 }}>{t.name}</div> : null}
   </AbsoluteFill>; };
@@ -101,11 +112,13 @@ const GYM = 50, APP = PARTS.reduce((a, p) => a + p[1], 0), BEACH = 46, END = 42;
 export const REEL_DURATION = GYM + APP + BEACH + END;
 const AppSection: React.FC = () => {
   const f = useCurrentFrame(); const { fps } = useVideoConfig(); const s = spring({ frame: f, fps, config: { damping: 20, stiffness: 120, mass: 0.9 } });
-  const out = interpolate(f, [APP - 8, APP], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }); const PW = 740;
+  const out = interpolate(f, [APP - 8, APP], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }); const PW = 700;
   let at = 0; const parts = PARTS.map(p => { const from = at; at += p[1]; return { from, p }; });
-  return <AbsoluteFill style={{ background: "#000" }}>
-    <div style={{ position: "absolute", left: (1080 - PW) / 2, top: 336, transform: `translateY(${(1 - s) * 900 + out * 60}px) scale(${1 - out * 0.04})`, opacity: 1 - out, transformOrigin: "50% 0%" }}>
-      <Phone w={PW} style={{ left: 0, top: 0 }}>{parts.map(({ from, p }, i) => <Sequence key={i} from={from} durationInFrames={p[1]} layout="none"><Clip start={p[0]} /></Sequence>)}</Phone>
+  const drift = interpolate(f, [0, APP], [-9, -4]);
+  return <AbsoluteFill style={{ background: FIELD, perspective: 2600, perspectiveOrigin: "50% 45%" }}>
+    <div style={{ position: "absolute", left: 1080 / 2 - 470 + 150, top: 620, width: 940, height: 940, borderRadius: "50%", background: ACC, transform: `scale(${0.6 + 0.4 * s})`, opacity: (1 - out) * Math.min(1, s * 1.4) }} />
+    <div style={{ position: "absolute", left: (1080 - PW) / 2, top: 336, transform: `translateY(${(1 - s) * 900 + out * 60}px) rotateY(${drift}deg) rotateX(3deg) scale(${1 - out * 0.04})`, opacity: 1 - out, transformOrigin: "50% 30%" }}>
+      <Phone w={PW} edge={8} style={{ left: 0, top: 0 }}>{parts.map(({ from, p }, i) => <Sequence key={i} from={from} durationInFrames={p[1]} layout="none"><Clip start={p[0]} /></Sequence>)}</Phone>
     </div>
     {parts.map(({ from, p }) => p[2].map(([c, words], j) => { const end = j + 1 < p[2].length ? p[2][j + 1][0] : p[1]; return <Sequence key={from + "-" + j} from={from + c} durationInFrames={end - c} layout="none"><Line words={words} y={PAD + 26} size={words.length > 2 && words[2].t.length > 5 ? 76 : 88} step={5} /></Sequence>; }))}
   </AbsoluteFill>;
@@ -114,6 +127,7 @@ const End: React.FC = () => { const f = useCurrentFrame(); const { fps } = useVi
   return <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", fontFamily: "InterTight" }}>
     <div style={{ fontSize: 150, fontWeight: 800, letterSpacing: -5, color: "#fff", opacity: a, transform: `scale(${0.9 + 0.1 * a})` }}>BERMO<span style={{ color: ACC }}>.</span></div>
     <div style={{ fontSize: 33, fontWeight: 600, color: "rgba(255,255,255,.85)", marginTop: 18, opacity: b, transform: `translateY(${(1 - b) * 16}px)` }}>Custom apps for gyms · bermoco.com</div>
+    <div style={{ position: "absolute", left: 0, right: 0, bottom: 150, textAlign: "center", fontSize: 21, fontWeight: 600, color: "rgba(255,255,255,.6)", opacity: b }}>Exercise art: Workout Guide by Bryl Lim, CC BY-SA 4.0</div>
   </AbsoluteFill>; };
 export const InstaReel: React.FC = () => <AbsoluteFill style={{ background: "#000" }}>
   <style>{adFonts}</style><style>{wide}</style>

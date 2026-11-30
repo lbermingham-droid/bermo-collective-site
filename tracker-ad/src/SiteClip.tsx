@@ -25,10 +25,13 @@ const LENS = [244, 244, 132, 120, 132];
 export const SITE_DURATION = LENS.reduce((a, b) => a + b, 0);
 const U = 3;                                  // px per pt
 const u = (n: number) => n * U;
-const BASE_THEME = { bg: "#000", cell: "#1c1c1e", cell2: "#2c2c2e", sep: "rgba(84,84,88,.55)", text: "#fff", sec: "rgba(235,235,245,.6)", ter: "rgba(235,235,245,.3)", acc: "#7c6cff", accDeep: "#4a3fc4",
-  onAcc: "#fff", tab: "rgba(18,18,20,.94)", thumb: "linear-gradient(150deg,#3a3a41 0%,#26262b 55%,#1d1d21 100%)", art: "linear-gradient(160deg,#ffffff 35%,#b9b0ff 100%)", fig: "none",
-  // roles a multi-colour palette can split out; by default they all fall back to the one accent
-  pr: "", up: "", hi: "", muscle: "", ring2: "#8e8e93", soft: "#d9d6ee", conf: "#b9b0ff", prDeep: "", avatar: "", avatarInk: "#fff", cardSub: "#6b6b76", cardEdge: "#cfcfd6", figSet: "",
+// THE PALETTE (v-brand). Bright cobalt screens, lighter-blue blocks, white for ticks / bars /
+// numbers, yellow as the one spark (tiles, PRs, trends), red only on the worked muscles.
+// She rejected violet-on-black ("dark vibe coding man colors") and deep tints ("too dark! yuck").
+const BASE_THEME = { bg: "#4257F2", cell: "#566AF5", cell2: "#6D7EF8", sep: "rgba(255,255,255,.24)", text: "#ffffff", sec: "rgba(255,255,255,.74)", ter: "rgba(255,255,255,.45)", acc: "#ffffff", accDeep: "#C5EEF2",
+  onAcc: "#2B3CD6", tab: "rgba(58,78,226,.97)", thumb: "linear-gradient(150deg,#FFE27A 0%,#F6CE45 55%,#E3B92F 100%)", art: "linear-gradient(160deg,#101a6b,#1b2aa8)", fig: "none",
+  pr: "#F6CE45", up: "#F6CE45", hi: "#F6CE45", muscle: "#E8382E", ring2: "#F6CE45", soft: "#C5EEF2", conf: "#F6CE45", prDeep: "#2B3CD6", avatar: "#C5EEF2", avatarInk: "#2B3CD6", cardSub: "#3D50EE", cardEdge: "#C5EEF2", figSet: "-b",
+  block: "#2B3CD6", blockInk: "#ffffff", dim: "rgba(18,28,130,.72)", badgeInk: "#2B3CD6",
   // text inside a block, when the block is a colour that needs different ink from the page; and the page-level link colour
   cellText: "", cellSec: "", cellTer: "", cellSep: "", link: "",
   // optional: blocks take turns through several colours (reset per <Themed>)
@@ -126,7 +129,7 @@ const Lift: React.FC<{ at: number; end: number; top?: number; children: React.Re
   const f = useCurrentFrame(); const k = sp(f, at, 150, 17); const out = ease(f, end, end + 9); const v = Math.min(1, k) * (1 - out);
   const bits = Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * Math.PI * 2 + 0.4, d = ease(f, at + 3, at + 30) * u(150 + (i % 4) * 28); return { x: Math.cos(a) * d * 1.15, y: Math.sin(a) * d * 0.62 - ease(f, at + 3, at + 40) * u(10), c: i % 3 === 0 ? "#fff" : i % 3 === 1 ? C.pr : C.conf, r: i % 2 ? 4 : 6, o: ease(f, at + 2, at + 8) * (1 - ease(f, at + 24, at + 40)) }; });
   return <AbsoluteFill style={{ zIndex: 9 }}>
-    <AbsoluteFill style={{ background: `rgba(0,0,0,${0.74 * v})` }} />
+    <AbsoluteFill style={{ background: C.dim, opacity: v }} />
     <div style={{ position: "absolute", left: u(18), right: u(18), top: u(top), perspective: u(620) }}>
       {bits.map((b, i) => <div key={i} style={{ position: "absolute", left: "50%", top: "50%", width: u(b.r), height: u(b.r), borderRadius: i % 4 === 0 ? u(1.5) : u(b.r), background: b.c, opacity: b.o * (1 - out), transform: `translate(${b.x}px, ${b.y}px) rotate(${i * 40}deg)` }} />)}
       <div style={{ transform: `translateY(${(1 - k) * u(70) - out * u(20)}px) rotateX(${(1 - k) * 46}deg) scale(${0.82 + 0.18 * k - out * 0.08})`, transformOrigin: "50% 100%", opacity: Math.min(1, k * 1.8) * (1 - out), background: "#fff", color: "#0b0b0d", borderRadius: u(24), boxShadow: `0 ${u(4)}px 0 ${C.cardEdge}, 0 ${u(36)}px ${u(60)}px rgba(0,0,0,.75)`, overflow: "hidden" }}>{children}</div>
@@ -188,7 +191,7 @@ const CalendarScreen: React.FC = () => {
         <div style={{ display: "flex" }}>{LIFTS.slice(0, 3).map(([, , id], i) => <div key={id} style={{ marginLeft: i ? -u(14) : 0 }}><Thumb id={id} size={42} light /></div>)}</div>
         <div style={{ flex: 1 }}><div style={{ fontSize: u(19), fontWeight: 700, letterSpacing: -0.5 * U }}>Strength</div><div style={{ fontSize: u(14), color: C.cardSub, whiteSpace: "nowrap" }}>Every Monday, Dec 1 – 28</div></div>
       </div>
-      <div style={{ background: C.acc, color: C.onAcc, padding: `${u(14)}px ${u(18)}px ${u(16)}px` }}>
+      <div style={{ background: C.block, color: C.blockInk, padding: `${u(14)}px ${u(18)}px ${u(16)}px` }}>
         <div style={{ fontFamily: WIDE, fontWeight: 900, fontSize: u(50), lineHeight: 1 }}>{Math.round(ease(f, 66, 84) * 4)}<span style={{ fontSize: u(20), marginLeft: u(9) }}>MONDAYS</span></div>
         <div style={{ fontSize: u(15), fontWeight: 600, marginTop: u(5), opacity: 0.92 }}>Planned from one entry</div>
       </div>
@@ -237,12 +240,12 @@ const ClassScreen: React.FC = () => {
       <div style={{ display: "flex", alignItems: "center", gap: u(12), padding: `${u(16)}px ${u(16)}px ${u(6)}px` }}>
         <Thumb id="Barbell_Squat" size={46} light />
         <div style={{ flex: 1 }}><div style={{ fontSize: u(19), fontWeight: 700, letterSpacing: -0.5 * U }}>Chris Walker</div><div style={{ fontSize: u(14), color: C.cardSub, whiteSpace: "nowrap" }}>Back Squat · bonus set</div></div>
-        <div style={{ background: C.pr, color: "#fff", borderRadius: u(9), padding: `${u(7)}px ${u(11)}px`, fontSize: u(13), fontWeight: 800, letterSpacing: 0.6 * U, whiteSpace: "nowrap", flex: "none" }}>NEW PR</div>
+        <div style={{ background: C.pr, color: C.badgeInk, borderRadius: u(9), padding: `${u(7)}px ${u(11)}px`, fontSize: u(13), fontWeight: 800, letterSpacing: 0.6 * U, whiteSpace: "nowrap", flex: "none" }}>NEW PR</div>
       </div>
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", padding: `0 ${u(18)}px ${u(16)}px` }}>
         <div><div style={{ fontFamily: WIDE, fontWeight: 900, fontSize: u(56), lineHeight: 1.02, letterSpacing: -1.2 * U, whiteSpace: "nowrap" }}>{Math.round(165 + ease(f, 126, 148) * 10)}<span style={{ fontFamily: FONT, fontWeight: 700, fontSize: u(19), marginLeft: u(7), letterSpacing: 0, whiteSpace: "nowrap" }}>lb × 3</span></div>
           <div style={{ fontSize: u(15), fontWeight: 600, color: C.prDeep, marginTop: u(2) }}>+10 lb on his best</div></div>
-        <div style={{ display: "flex", alignItems: "flex-end", gap: u(6), height: u(70) }}>{[0.52, 0.6, 0.66, 0.74, 1].map((h, i) => <div key={i} style={{ width: u(15), height: u(70) * h * ease(f, 128 + i * 3, 144 + i * 3), borderRadius: u(4), background: i === 4 ? C.pr : C.soft }} />)}</div>
+        <div style={{ display: "flex", alignItems: "flex-end", gap: u(6), height: u(70) }}>{[0.52, 0.6, 0.66, 0.74, 1].map((h, i) => <div key={i} style={{ width: u(15), height: u(70) * h * ease(f, 128 + i * 3, 144 + i * 3), borderRadius: u(4), background: i === 4 ? C.prDeep : C.soft }} />)}</div>
       </div>
     </Lift>
   </>;
@@ -252,29 +255,29 @@ const ClassScreen: React.FC = () => {
 const SQ = [95, 95, 100, 105, 105, 110, 110, 115, 110, 115];
 const MemberScreen: React.FC = () => {
   const f = useCurrentFrame(); const H = u(96);
-    const stats: [number, string, string][] = [[10, "", "Classes"], [79.8, "K", "Volume (lb)"], [3, "", "PRs"]];
+    const stats: [number, string, string][] = [[11, "", "Classes"], [79.8, "K", "Volume (lb)"], [3, "", "PRs"]];   // 4 weeks x 3, one missed = the 11 squares below
   return <>
     <Nav left={<Back to="Members" />} right={<span style={{ fontWeight: 400 }}>Edit</span>} />
     <div style={{ display: "flex", alignItems: "center", gap: u(14), padding: `${u(4)}px ${PAD}px ${u(16)}px` }}>
       <Avatar name="Maya Chen" size={62} hue={330} />
       <div><div style={{ fontSize: u(26), fontWeight: 700, letterSpacing: -0.7 * U }}>Maya Chen</div><div style={{ ...T.sub, fontSize: u(15) }}>Mon · Wed · Fri · since September</div></div>
     </div>
-    <Group label="December">
+    <Group label="Last 4 weeks">
       <div style={{ display: "flex" }}>{stats.map(([v, unit, l], i) => { const k = ease(f, 10 + i * 4, 36 + i * 4); return <div key={l} style={{ flex: 1, padding: `${u(14)}px 0 ${u(14)}px ${u(16)}px`, borderLeft: i ? `1.500px solid ${V.sep}` : "none" }}>
         <div style={{ fontFamily: WIDE, fontWeight: 900, fontSize: u(24), letterSpacing: -0.4 * U }}>{unit ? (v * k).toFixed(1) : Math.round(v * k)}{unit}</div><div style={T.sub}>{l}</div></div>; })}</div>
     </Group>
     <Group label="Back Squat · top set">
       <div style={{ padding: `${u(14)}px ${u(16)}px ${u(12)}px` }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: u(10) }}><div style={{ fontFamily: WIDE, fontWeight: 900, fontSize: u(46), lineHeight: 1, letterSpacing: -1 * U }}>{Math.round(95 + ease(f, 22, 60) * 20)}<span style={{ fontSize: u(17), marginLeft: u(5), letterSpacing: 0 }}>lb</span></div><div style={{ ...T.sub, color: C.up, fontWeight: 600, opacity: ease(f, 60, 68) }}>+20 lb since October</div></div>
-        <div style={{ display: "flex", alignItems: "flex-end", gap: u(7), height: H, marginTop: u(12) }}>{SQ.map((v, i) => <div key={i} style={{ flex: 1, height: (H * (0.3 + 0.7 * (v - 90) / 25)) * ease(f, 24 + i * 3, 42 + i * 3), borderRadius: `${u(5)}px ${u(5)}px ${u(2)}px ${u(2)}px`, background: i === SQ.length - 1 ? V.text : C.acc }} />)}</div>
+        <div style={{ display: "flex", alignItems: "flex-end", gap: u(7), height: H, marginTop: u(12) }}>{SQ.map((v, i) => <div key={i} style={{ flex: 1, height: (H * (0.3 + 0.7 * (v - 90) / 25)) * ease(f, 24 + i * 3, 42 + i * 3), borderRadius: `${u(5)}px ${u(5)}px ${u(2)}px ${u(2)}px`, background: i === SQ.length - 1 ? C.hi : C.acc }} />)}</div>
         <div style={{ display: "flex", justifyContent: "space-between", marginTop: u(7), ...T.sub, fontSize: u(12.5) }}><span>Oct 5</span><span>Nov 2</span><span>Dec 7</span></div>
       </div>
     </Group>
     <In at={36}><Group label="Attendance">
       <div style={{ padding: `${u(12)}px ${u(16)}px ${u(14)}px` }}>
-        {[0, 1, 2].map(w => <div key={w} style={{ display: "flex", alignItems: "center", gap: u(7), marginTop: w ? u(7) : 0 }}>
+        {[0, 1, 2, 3].map(w => <div key={w} style={{ display: "flex", alignItems: "center", gap: u(6), marginTop: w ? u(6) : 0 }}>
           <div style={{ width: u(26), ...T.sub, fontSize: u(12.5) }}>W{w + 1}</div>
-          {[0, 1, 2, 3, 4, 5, 6].map(dd => { const came = [1, 3, 5].includes(dd) && !(w === 1 && dd === 3); const k = came ? sp(f, 46 + w * 7 + dd * 2, 260, 16) : 0; return <div key={dd} style={{ flex: 1, height: u(26), borderRadius: u(6), background: came && k > 0.02 ? C.acc : V.cell2, opacity: came ? Math.max(0.35, Math.min(1, k)) : 1, transform: `scale(${came ? 0.8 + 0.2 * Math.min(1, k) : 1})` }} />; })}
+          {[0, 1, 2, 3, 4, 5, 6].map(dd => { const came = [1, 3, 5].includes(dd) && !(w === 1 && dd === 3); const k = came ? sp(f, 46 + w * 7 + dd * 2, 260, 16) : 0; return <div key={dd} style={{ flex: 1, height: u(21), borderRadius: u(5), background: came && k > 0.02 ? C.acc : V.cell2, opacity: came ? Math.max(0.35, Math.min(1, k)) : 1, transform: `scale(${came ? 0.8 + 0.2 * Math.min(1, k) : 1})` }} />; })}
         </div>)}
       </div>
     </Group></In>
@@ -365,6 +368,7 @@ export const SiteClip: React.FC = () => {
     <Sequence from={st[2]} durationInFrames={LENS[2] + OVER} layout="none"><Screen len={LENS[2]}><MemberScreen /></Screen></Sequence>
     <Sequence from={st[3]} durationInFrames={LENS[3] + OVER} layout="none"><Screen len={LENS[3]}><HomeScreen /></Screen></Sequence>
     <Sequence from={st[4]} durationInFrames={LENS[4]} layout="none"><Screen len={LENS[4] + 99}><BodyScreen /></Screen></Sequence>
+    <AbsoluteFill style={{ top: STATUS, bottom: TAB, height: "auto", background: C.bg, opacity: Math.max(ease(f, SITE_DURATION - 12, SITE_DURATION - 1), 1 - ease(f, 0, 9)) }} />
     <StatusBar />
     <TabBar tabs={COACH} active={coachTab} o={1 - member} />
     <TabBar tabs={MEMBER} active={memberTab} o={member} />

@@ -1255,6 +1255,25 @@ compositions, both keeping **130 px clear on each side** (her number):
   is BERMO's full stop (a dot) holding her beach photo, a dot sticker,
   and the app in the matching bright full-colour theme (`APPS`).
   `public/clips/*.jpg` is gitignored (her photo; repo is public).
+- **THE VIDEOS' PALETTE IS NOW BRIGHT COBALT (my pick, she has not
+  confirmed it):** screens `#4257F2`, blocks `#566AF5`, white for ticks /
+  bars / numbers, yellow `#F6CE45` as the one spark (tiles, PRs, trends),
+  red only on worked muscles. It is `BASE_THEME` in SiteClip.tsx; change
+  it there. Reel/photo: cobalt field `FIELD`, yellow dot behind the
+  phone. **The real app is still violet (v65).**
+- She asked "no yes man, does ours look vibe coded vs Ladder?" Honest
+  answer given: screens no, violet-on-black yes, reel not ready. Fixes
+  made: palette; Maya's stats now add up ("Last 4 weeks", 11 classes =
+  the 11 attendance squares; the screen date is Dec 7); the clip
+  dissolves end → start so the loop is clean; `Phone` redrawn (titanium
+  band with lit edge, antenna breaks, buttons, glare, lens, side
+  thickness via `edge`, contact shadow) and turned in perspective; the
+  reel's end card carries the Bryl Lim credit.
+- **Still true and told to her:** the reel is silent (add music in
+  Instagram); the phone is a render, not a hand-held phone; the gym
+  clip is a screen recording; the per-set table, date-range repeat and
+  PR card exist only in the video. She said "don't say live or concept"
+  — that label is on the NEW site, which is not this repo.
 - To show `SiteClip` from a given frame inside another composition use
   `<Sequence from={-n}>`. `<Freeze>` did not hold its nested Sequences.
 

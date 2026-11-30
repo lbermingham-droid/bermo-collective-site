@@ -58,9 +58,9 @@ const Photo: React.FC<{ t: Theme }> = ({ t }) => { const cap = (key: string) => 
   <style>{adFonts}</style><style>{wide}</style>
   <div style={{ position: "absolute", left: PAD, top: 92, fontFamily: "InterTight", fontWeight: 800, fontSize: 82, letterSpacing: -2.6, lineHeight: 1.05 }}>Every {cap("lift.")}<br />Every {cap("member.")}</div>
   <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1350, perspective: 2200, perspectiveOrigin: "50% 40%" }}>
-    <div style={{ position: "absolute", left: 356, top: 322, width: 440, transform: "rotateY(-17deg) rotateX(7deg) rotateZ(3deg)", transformOrigin: "50% 50%" }}><Phone w={440} edge={9} style={{ left: 0, top: 0 }}><div style={{ position: "absolute", inset: 0, filter: t.hue ? `hue-rotate(${t.hue}deg) saturate(1.15)` : "none" }}><Clip start={362} /></div></Phone></div>
+    <div style={{ position: "absolute", left: 332, top: 318, width: 416 }}><Phone w={416} style={{ left: 0, top: 0 }}><div style={{ position: "absolute", inset: 0, filter: t.hue ? `hue-rotate(${t.hue}deg) saturate(1.15)` : "none" }}><Clip start={362} /></div></Phone></div>
   </div>
-  <div style={{ position: "absolute", left: 494, top: 706, width: 456, transform: "rotate(-3deg)", background: t.card, color: t.cardInk, borderRadius: 34, boxShadow: `0 6px 0 ${t.cardEdge}, 0 50px 90px rgba(0,0,0,${t.bg === "#050506" ? 0.8 : 0.35})`, overflow: "hidden" }}>
+  <div style={{ position: "absolute", left: 494, top: 640, width: 456, background: t.card, color: t.cardInk, borderRadius: 34, boxShadow: `0 6px 0 ${t.cardEdge}, 0 50px 90px rgba(0,0,0,${t.bg === "#050506" ? 0.8 : 0.35})`, overflow: "hidden" }}>
     <div style={{ display: "flex", alignItems: "center", gap: 16, padding: "24px 24px 8px" }}>
       <Tile id="squat" size={60} />
       <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.7 }}>Chris Walker</div><div style={{ fontSize: 19, color: "#6b6b76", whiteSpace: "nowrap" }}>Back Squat · bonus set</div></div>
@@ -72,7 +72,7 @@ const Photo: React.FC<{ t: Theme }> = ({ t }) => { const cap = (key: string) => 
       <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 100 }}>{[0.52, 0.6, 0.66, 0.74, 1].map((h, i) => <div key={i} style={{ width: 21, height: 100 * h, borderRadius: 6, background: i === 4 ? (t.deep || t.block) : t.soft }} />)}</div>
     </div>
   </div>
-  <div style={{ position: "absolute", left: PAD, top: 992, width: 372, transform: "rotate(4deg)", background: t.block, color: t.blockInk, borderRadius: 30, boxShadow: `0 6px 0 ${t.blockEdge}, 0 44px 80px rgba(0,0,0,${t.bg === "#050506" ? 0.75 : 0.3})`, padding: "22px 26px 24px" }}>
+  <div style={{ position: "absolute", left: PAD, top: 930, width: 372, background: t.block, color: t.blockInk, borderRadius: 30, boxShadow: `0 6px 0 ${t.blockEdge}, 0 44px 80px rgba(0,0,0,${t.bg === "#050506" ? 0.75 : 0.3})`, padding: "22px 26px 24px" }}>
     <div style={{ fontFamily: "ArchivoWide", fontWeight: 900, fontSize: 66, lineHeight: 1 }}>4<span style={{ fontSize: 26, marginLeft: 12 }}>MONDAYS</span></div>
     <div style={{ fontSize: 22, fontWeight: 600, marginTop: 8, opacity: 0.94 }}>Planned from one entry</div>
   </div>

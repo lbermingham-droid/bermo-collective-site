@@ -15,7 +15,7 @@ const OUT = path.join(__dirname, "..", "public", "site");
   console.log(JSON.stringify(await p.evaluate(() => [...document.querySelectorAll("#muscleMapCard .mm-lists > div, #muscleMapCard .mm-add")].map(d => d.innerText.replace(/\n/g, " | ")))));
   const front = await grab(); await p.evaluate(() => document.getElementById("mmFlip").click()); await p.waitForTimeout(500); const back = await grab();
   // the app is violet since v65; the "off" copy just greys the worked muscles
-  const grey = (h) => h.replace(/fill: ?rgb\(124, 108, 255\)/g, "fill:rgb(74, 76, 86)").replace(/fill: ?rgb\(91, 97, 112\)/g, "fill:rgb(74, 76, 86)");
+  const grey = (h) => h.replace(/fill: ?rgb\(74, 93, 255\)/g, "fill:rgb(74, 76, 86)").replace(/fill: ?rgb\(91, 97, 112\)/g, "fill:rgb(74, 76, 86)");
   const acc = (h) => h.replace(/fill: ?rgb\(91, 97, 112\)/g, "fill:rgb(74, 76, 86)");
   // "no grey" variant for a coloured palette: navy body, red worked muscles
   const navy = (h, lit) => h.replace(/rgb\((\d+), (\d+), (\d+)\)/g, (m, r, g, b) => { r = +r; g = +g; b = +b;

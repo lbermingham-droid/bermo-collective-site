@@ -16,10 +16,10 @@
       txt2:"#FFD9D6", txt3:"#F2A29D", txtHi:"#FFFFFF", acc:"#C5EEF2", accRgb:"197,238,242", acc2:"#E6FBFD", acc2Rgb:"230,251,253", acc3:"#FFFFFF", acc3Rgb:"255,255,255", accDeep:"#9FD3D9", accPale:"#E6FBFD",
       accInk:"#8E1B14", onAcc:"#8E1B14", fig:"#A8211A", figO:"#8E1B14", figB:"#B3271E", figLine:"#6d130e",
       tile:"linear-gradient(150deg,#E6FBFD 0%,#C5EEF2 55%,#A5DBE1 100%)", tileEdge:"#7fb9c0", art:"linear-gradient(160deg,#8E1B14,#C3271E)", art1:"#8E1B14", art2:"#C3271E" },
-    night: { name:"Night violet", swatch:["#000000","#1c1c1e","#7c6cff"], bg:"#000000", cell:"#1c1c1e", cell2:"#2c2c2e", cell3:"#3a3a3c", sep:"rgba(84,84,88,.55)", nav:"rgba(18,18,20,.96)",
-      txt2:"#98989f", txt3:"#636366", txtHi:"#e5e5ea", acc:"#7c6cff", accRgb:"124,108,255", acc2:"#9b8cff", acc2Rgb:"155,140,255", acc3:"#b3a9ff", acc3Rgb:"179,169,255", accDeep:"#4a3fc4", accPale:"#e9e6ff",
-      accInk:"#1b1836", onAcc:"#ffffff", fig:"#5b6170", figO:"#30333c", figB:"#3a3d47", figLine:"#1b1d23",
-      tile:"linear-gradient(150deg,#3a3a41 0%,#26262b 55%,#1d1d21 100%)", tileEdge:"#0d0d10", art:"linear-gradient(160deg,#fff 35%,#b9b0ff 100%)", art1:"#7c6cff", art2:"#b3a9ff" }
+    night: { name:"Night blue", swatch:["#000000","#1c1c1e","#4A5DFF"], bg:"#000000", cell:"#1c1c1e", cell2:"#2c2c2e", cell3:"#3a3a3c", sep:"rgba(84,84,88,.55)", nav:"rgba(18,18,20,.96)",
+      txt2:"#98989f", txt3:"#636366", txtHi:"#e5e5ea", acc:"#4A5DFF", accRgb:"74,93,255", acc2:"#6D7EF8", acc2Rgb:"109,126,248", acc3:"#A9B4FF", acc3Rgb:"169,180,255", accDeep:"#2B3CD6", accPale:"#E1E5FF",
+      accInk:"#101a4a", onAcc:"#ffffff", fig:"#5b6170", figO:"#30333c", figB:"#3a3d47", figLine:"#1b1d23",
+      tile:"linear-gradient(150deg,#3a3a41 0%,#26262b 55%,#1d1d21 100%)", tileEdge:"#0d0d10", art:"linear-gradient(160deg,#fff 35%,#A9B4FF 100%)", art1:"#4A5DFF", art2:"#A9B4FF" }
   };
   var DEFAULT = "cobalt", KEY = "bermo.theme";
   var q = (location.search.match(/[?&]theme=([a-z]+)/) || [])[1], saved = null;

@@ -26,7 +26,7 @@ on iPhone as a PWA. It is deliberately **not** linked from the site nav.
   the link, saw no change, and reported the app as broken.
 - Preview: `https://deploy-preview-1--quiet-youtiao-0e2544.netlify.app/tracker/`
   Netlify rebuilds ~60s after a push.
-- Current build: **v66**.
+- Current build: **v67**.
 
 ### Working with her — read this twice
 - **She asked explicitly for no yes-man.** When she is wrong, say so plainly
@@ -1160,7 +1160,7 @@ one saves `localStorage["bermo.theme"]` and reloads.
 - Themes in `theme.js`: **cobalt** (default: bright blue screen, lighter
   blue blocks, yellow accent — matches the videos), **blocks** (black
   ground, blue blocks, yellow accent), **tomato** (black ground, red
-  blocks, sky accent), **night** (the v65 violet on black).
+  blocks, sky accent), **night** ("Night blue": black with grey blocks and a COBALT accent `#4A5DFF` — she asked for the purple to go, v67; no violet remains in any theme).
 - `?theme=<id>` previews without saving → a per-gym demo link:
   `/tracker/?demo=gym&theme=tomato`.
 - **How colour reaches the screen.** `styles.css` has NO accent or

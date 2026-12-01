@@ -6,7 +6,7 @@ const OUT = path.join(__dirname, "..", "public", "site");
   const b = await chromium.launch({ executablePath: process.env.CI ? undefined : "/opt/pw-browsers/chromium" });
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
   const p = await ctx.newPage();
-  await p.goto("http://127.0.0.1:8901/tracker/?demo=gym&view=member", { waitUntil: "load" }); await p.waitForTimeout(1500);
+  await p.goto("http://127.0.0.1:8901/tracker/?demo=gym&view=member&theme=night", { waitUntil: "load" }); await p.waitForTimeout(1500);
   await p.evaluate(() => document.querySelector('[data-tab="fitness"]').click()); await p.waitForTimeout(800);
   const grab = () => p.evaluate(() => { const svg = document.querySelector("#muscleMapCard .mm-svg"); const c = svg.cloneNode(true);
     const src = svg.querySelectorAll("path"), dst = c.querySelectorAll("path");

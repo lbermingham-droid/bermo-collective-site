@@ -26,7 +26,7 @@ on iPhone as a PWA. It is deliberately **not** linked from the site nav.
   the link, saw no change, and reported the app as broken.
 - Preview: `https://deploy-preview-1--quiet-youtiao-0e2544.netlify.app/tracker/`
   Netlify rebuilds ~60s after a push.
-- Current build: **v65**.
+- Current build: **v66**.
 
 ### Working with her — read this twice
 - **She asked explicitly for no yes-man.** When she is wrong, say so plainly
@@ -154,6 +154,7 @@ in chunks. Always `node --check tracker/app.js` before committing.
 | `tracker/exdb.js` (150KB) | **free-exercise-db**, public domain (The Unlicense): 873 exercises — name, primary/secondary muscles, equipment, category, level. Photos come from jsDelivr (`EXDB_IMG(id, 0|1)`), cache-first in the SW. Regenerate from the upstream `dist/exercises.json` by dropping `instructions` and keeping `{i,n,p,s,e,c,l,m,f}`. |
 | `tracker/body.js` (130KB) | **Body figures** — male + female, front + back, every muscle a separate shape. From **react-native-body-highlighter v3.2.0, MIT** (c) 2022 ELABBASSI Hicham; paths unmodified, credited on More. `window.BODYFIG[sex][side] = {vb, o (outline), p:[[ourPart, slug, [paths]]]}`. Rebuild script: scratchpad `body/build.js`. |
 | `tracker/sw.js` + `manifest.json` | PWA. SW is **network-first for HTML/CSS/JS** so deploys land without a hard refresh; cache-first for images. |
+| `tracker/theme.js` | **Colour options (v66).** The palettes, applied before first paint as CSS variables and as `window.BERMO_TC` for app.js. See THE COLOUR OPTIONS. |
 | `tracker/tests/smoke.js` | 49 Playwright tests. See §6. |
 | `tracker/tests/week.js` | 10 week-durability tests (plan, log, reload, edit, reload). |
 | `tracker/tests/gpt-core.mjs` | 27 Node tests for the ChatGPT API core against a fake store. |
@@ -1153,6 +1154,37 @@ are gitignored; `/tracker-ad/*` is 404'd on the public site in
   are logged; ranges use the lower bound; year-only historical bests (450
   lb leg press, 2021) are NOT entered because the app needs a date.
 
+**THE COLOUR OPTIONS (v66).** "Can you make the app itself have the
+colour options." Settings → Colours shows four swatch buttons; picking
+one saves `localStorage["bermo.theme"]` and reloads.
+- Themes in `theme.js`: **cobalt** (default: bright blue screen, lighter
+  blue blocks, yellow accent — matches the videos), **blocks** (black
+  ground, blue blocks, yellow accent), **tomato** (black ground, red
+  blocks, sky accent), **night** (the v65 violet on black).
+- `?theme=<id>` previews without saving → a per-gym demo link:
+  `/tracker/?demo=gym&theme=tomato`.
+- **How colour reaches the screen.** `styles.css` has NO accent or
+  surface hex any more: 468 literals became `var(--acc)`, `var(--cell)`,
+  `rgba(var(--acc-rgb),.2)` etc. `app.js` has none either: a Babel-AST
+  pass turned 142 string/template literals into `TC.<key>` reads
+  (`const TC = window.BERMO_TC` at the top of the IIFE). **Never write
+  an accent, surface or grey-text hex in either file again — add a key
+  to every theme in theme.js instead.** `#ffffff` (6 digits) had meant
+  "ink on the accent" since v65 and is now `--on-acc` / `TC.onAcc`;
+  plain `#fff` is still literal white text.
+- app.js builds colour strings once at load, which is why changing
+  theme reloads the page.
+- **All four themes use white text.** Light-ground themes (yellow, sky,
+  cream) are NOT offered: body text is still literal `#fff` in ~hundreds
+  of places and would vanish. That is the next step if she wants them.
+- Known rough edges: the Food log date control keeps a black box in
+  cobalt; red delete text is weak on tomato blocks; exercise art needs
+  the CDN (flat tile when offline).
+- `tracker-ad/scripts/site-body.js` loads `&theme=night` because it
+  matches the violet fill by value.
+- **A gym's own colours = one more entry in `THEMES`.** The "brand kit"
+  idea (derive shades + contrast-check from two colours) is not built.
+
 **THE APP TAKES THE VIDEO'S LOOK (v65).** After the site clip finally
 landed ("Yes!"), she said "make the app look like that… every page run
 through and clean the code". What was done:
@@ -1701,4 +1733,5 @@ two never-declared constants · `v31` movement-text parsing and plan-to-log ·
 `v62` swipe the body figure sideways and she turns in 3D (front to back); the round button does the same ·
 `v63` "Add one more": the workout view names the missed muscle group and a lift for it. ·
 `v64` demo mode (`?demo=gym`) and the `/gym-app/` website showcase page for gym owners. ·
-`v65` the app takes the video's look: one violet accent, native filled cells, one typeface, raised line-art tiles; 271 dead CSS rules removed.
+`v65` the app takes the video's look: one violet accent, native filled cells, one typeface, raised line-art tiles; 271 dead CSS rules removed. ·
+`v66` colour options: four themes in Settings, colours moved to variables in CSS and to `TC` in app.js; cobalt is the default.

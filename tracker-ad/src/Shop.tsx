@@ -110,9 +110,13 @@ const Kid: React.FC = () => { const f = useCurrentFrame(); const k = ease(f, 6, 
     behind={<Held t="LITTLE RAD KID" box={{ ...KID_BOX, y: KID_BOX.y + (1 - k) * 380 }} opacity={ease(f, 4, 10)} />}
     front={<><Script t="first stop" x={650} y={330} at={34} rot={-6} /><Tag t="Kids' clothing" y={1560} at={30} /></>} />; };
 // his shop page: the name holds its place; photos and text scroll over it; gone before the product page (source 168)
-const KidPage: React.FC = () => { const f = useCurrentFrame(); const under = f >= 32, gone = f >= 60;   // source 116: the gap before row 2 is on the name; source 144: fully covered
-  return <Clip s={{ from: 84, to: 216, rate: 1 }} len={KIDPAGE} dim={0.02} zoom={false} behind={under && !gone ? <Held t="LITTLE RAD KID" box={KID_BOX} /> : undefined}
-    front={<>{under ? null : <Held t="LITTLE RAD KID" box={KID_BOX} />}<Tag t="Kids' clothing · shop online" y={1560} at={0} /></>} />; };
+// his shop page: the name shows on top; when the 2nd row of photos arrives its top edge wipes the name away
+// (the page goes OVER it, nothing shows through). Row 2's top edge: y 408 at f30, 288 at f32, 144 at f34.
+const KidPage: React.FC = () => { const f = useCurrentFrame(); const edge = interpolate(f, [30, 32, 34], [408, 288, 144], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const show = Math.max(0, Math.min(KID_BOX.h, edge - KID_BOX.y));
+  return <Clip s={{ from: 84, to: 216, rate: 1 }} len={KIDPAGE} dim={0.02} zoom={false}
+    front={<>{show > 0 ? <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: KID_BOX.y + show, overflow: "hidden" }}><Held t="LITTLE RAD KID" box={KID_BOX} /></div> : null}
+      <Tag t="Kids' clothing · shop online" y={1560} at={0} /></>} />; };
 
 // ---- 2. Stroll Café ----
 const CUP = 84, MENU = 86;
@@ -122,19 +126,25 @@ const StrollCup: React.FC = () => { const f = useCurrentFrame();
   const w = interpolate(k, [0, 1], [360, 880]), y = interpolate(up, [0, 1], [930, 590]);
   return <Photo n={20} len={CUP} matte ox={614} oy={1100} behind={<Held t="STROLL" box={{ x: 614 - w / 2, y, w, h: 205 }} opacity={ease(f, 4, 10)} />}
     front={<><Script t="coffee at" x={130} y={436} at={52} rot={-6} /><Tag t="Café & wine bar" y={1330} at={50} /></>} />; };
-const StrollMenu: React.FC = () => { const f = useCurrentFrame();
-  return <Clip s={{ from: 309, to: 395, rate: 1 }} len={MENU} zoom={false} front={<>
-    <Held t="STROLL CAFÉ" box={{ x: M + 60, y: 250, w: W - 120, h: 130 }} opacity={ease(f, 0, 8)} />
-    <Tag t="Portsmouth, NH" y={410} at={6} /></>} />; };
+// second Stroll shot: one clean photo, and the name does not move across the cut
+const StrollMenu: React.FC = () => <Photo n={330} len={MENU} front={<>
+  <Held t="STROLL" box={{ x: 174, y: 590, w: 880, h: 205 }} />
+  <Script t="coffee at" x={130} y={436} at={-30} rot={-6} />
+  <Tag t="Café · Portsmouth, NH" y={830} at={4} /></>} />;
 
 // ---- 3. Wear House ----
 const WEAR_BOX: Box = { x: 100, y: 590, w: 880, h: 205 };
-const CLOTHES = 66, WEARPAGE = 79, POP = 30;
+const CLOTHES = 74, WEARPAGE = 79;
 // one still + one cutout (smooth): the name starts BEHIND the jacket, then pops out in front, full colour
-const Clothes: React.FC = () => { const f = useCurrentFrame(); const out = f >= POP; const p = spring({ frame: f - POP, fps: SHOP_FPS, config: { damping: 11, stiffness: 240, mass: 0.7 } });
-  const name = <div style={{ position: "absolute", inset: 0, transform: `scale(${out ? 0.9 + 0.1 * p : 0.9})`, transformOrigin: "50% 36%" }}><Held t="WEAR HOUSE" box={WEAR_BOX} opacity={out ? 1 : ease(f, 4, 12) * 0.8} /></div>;
+// the name scrolls UP behind the white jacket until it clears the top of it, then comes DOWN in front to its spot
+const Clothes: React.FC = () => { const f = useCurrentFrame(); const SW = 30;
+  const up = ease(f, 4, SW, Easing.bezier(0.4, 0, 0.3, 1)), down = ease(f, SW, SW + 22, Easing.bezier(0.3, 0, 0.15, 1)); const out = f >= SW;
+  const a: Box = { x: 420, y: 760 - up * 745, w: 560, h: 124 };   // behind the jacket (x 540-864, top y 180)
+  const L = (p: number, q: number) => p + (q - p) * down;
+  const box: Box = out ? { x: L(420, WEAR_BOX.x), y: L(15, WEAR_BOX.y), w: L(560, WEAR_BOX.w), h: L(124, WEAR_BOX.h) } : a;
+  const name = <Held t="WEAR HOUSE" box={box} opacity={ease(f, 2, 8)} />;
   return <Photo n={230} len={CLOTHES} matte={!out} behind={out ? undefined : name}
-    front={<>{out ? name : null}<Script t="then shop" x={130} y={436} at={POP + 6} rot={-6} /><Tag t="Consignment" y={1560} at={30} /></>} />; };
+    front={<>{out ? name : null}<Script t="then shop" x={130} y={436} at={SW + 20} rot={-6} /><Tag t="Consignment" y={1560} at={30} /></>} />; };
 // their Instagram slides up over the name and covers it
 const WearPage: React.FC = () => { const f = useCurrentFrame(); const up = ease(f, 0, 18, Easing.bezier(0.3, 0, 0.15, 1));
   return <AbsoluteFill style={{ background: "#000" }}>

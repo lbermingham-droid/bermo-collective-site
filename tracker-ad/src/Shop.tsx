@@ -91,11 +91,11 @@ const Fly: React.FC<{ t: string; a: Box; b: Box; at: number; land: number; to: s
 };
 const Script: React.FC<{ t: string; x?: number; y: number; at: number; size?: number; rot?: number; out?: number; color?: string }> = ({ t, x = M + 6, y, at, size = 80, rot = -5, out, color = "#fff" }) => {
   const f = useCurrentFrame(); const k = ease(f, at, at + 12); const o = out ? 1 - ease(f, out, out + 8) : 1;
-  return <div style={{ position: "absolute", left: x, top: y, padding: "10px 24px 26px 6px", fontFamily: "Caveat", fontWeight: 600, fontSize: size, lineHeight: 1.1, color, transform: `rotate(${rot}deg)`, clipPath: `inset(0 ${100 - k * 100}% 0 0)`, opacity: o, textShadow: "0 3px 14px rgba(0,0,0,.5)", whiteSpace: "nowrap" }}>{t}</div>;
+  return <div style={{ position: "absolute", left: x, top: y, padding: "10px 24px 26px 6px", fontFamily: "Caveat", fontWeight: 600, fontSize: size, lineHeight: 1.1, color, transform: `rotate(${rot}deg)`, clipPath: `inset(0 ${100 - k * 100}% 0 0)`, opacity: o, WebkitTextStroke: "7px rgba(0,0,0,.72)", paintOrder: "stroke fill", textShadow: "0 4px 18px rgba(0,0,0,.75)", whiteSpace: "nowrap" }}>{t}</div>;
 };
 const Tag: React.FC<{ t: string; y: number; at: number; size?: number; color?: string }> = ({ t, y, at, size = 38, color = "#fff" }) => {
   const f = useCurrentFrame(); const k = ease(f, at, at + 10);
-  return <div style={{ position: "absolute", left: M, right: M, top: y, textAlign: "center", fontFamily: "InterVar", fontWeight: 800, fontSize: size, letterSpacing: size * 0.14, textTransform: "uppercase", color, opacity: k, textShadow: "0 2px 16px rgba(0,0,0,.65)" }}>{t}</div>;
+  return <div style={{ position: "absolute", left: M, right: M, top: y, textAlign: "center", fontFamily: "InterVar", fontWeight: 800, fontSize: size, letterSpacing: size * 0.14, textTransform: "uppercase", color, opacity: k, WebkitTextStroke: "5px rgba(0,0,0,.6)", paintOrder: "stroke fill", textShadow: "0 2px 16px rgba(0,0,0,.8)" }}>{t}</div>;
 };
 const Round: React.FC<{ t: string; y: number; at: number; size: number }> = ({ t, y, at, size }) => { const s = useSp(at, 170, 17);
   return <div style={{ position: "absolute", left: 0, right: 0, top: y, textAlign: "center", fontFamily: "Baloo", fontWeight: 800, fontSize: size, lineHeight: 1, color: "#fff", letterSpacing: -size * 0.02, opacity: Math.min(1, s * 1.6), transform: `translateY(${(1 - s) * 36}px)`, textShadow: "0 4px 22px rgba(0,0,0,.5)" }}>{t}</div>; };
@@ -162,20 +162,20 @@ const Garrison: React.FC = () => <Still n={492} len={BAR + XF} ox={980} oy={360}
   <Fly t="GARRISON" a={{ x: M, y: 640, w: W, h: 200 }} b={{ x: 896, y: 232, w: 340, h: 86 }} at={2 + XF} land={30 + XF} to="#2a2a2a" />
   <Fly t="CITY" a={{ x: M + 200, y: 860, w: W - 400, h: 200 }} b={{ x: 896, y: 336, w: 150, h: 86 }} at={6 + XF} land={33 + XF} to="#2a2a2a" />
   <Fly t="BEERWORKS" a={{ x: M, y: 1080, w: W, h: 200 }} b={{ x: 896, y: 440, w: 380, h: 86 }} at={10 + XF} land={36 + XF} to="#2a2a2a" />
-  <Script color={YEL} t="beers at" y={520} at={0 + XF} out={30 + XF} size={96} rot={-4} />
+  <Script color={YEL} t="beers at" y={520} at={0 + XF} out={30 + XF} size={124} rot={-4} />
   <Tag t="Dover, NH" y={1600} at={44 + XF} />
 </Still>;
 const EarthEagle: React.FC = () => <Still n={420} len={BAR} ox={354} oy={1312}>
   <Fly t="EARTH" a={{ x: M + 60, y: 330, w: W - 120, h: 260 }} b={{ x: 168, y: 1196, w: 350, h: 116, r: -10 }} at={2} land={30} to="#F3E4DA" />
   <Fly t="EAGLE" a={{ x: M + 60, y: 612, w: W - 120, h: 260 }} b={{ x: 199, y: 1318, w: 330, h: 116, r: -10 }} at={6} land={33} to="#F3E4DA" />
-  <Script color={YEL} t="trivia night" y={214} at={0} out={30} size={96} rot={-4} />
-  <Tag t="Somersworth, NH" y={1640} at={44} /><Tag t="Trivia Wednesdays" y={1706} at={50} size={44} color={CREAM} />
+  <Script color={YEL} t="trivia night" y={214} at={0} out={30} size={124} rot={-4} />
+  <Tag t="Somersworth, NH" y={1640} at={44} /><Tag t="Trivia Wednesdays" y={1706} at={50} size={54} color={YEL} />
 </Still>;
 const Moose: React.FC = () => <Still n={456} len={BAR} ox={515} oy={790}>
   <Fly t="THIRSTY" a={{ x: M, y: 980, w: W, h: 230 }} b={{ x: 445, y: 690, w: 138, h: 54, r: -4 }} at={2} land={30} to="#1c1c1c" />
   <Fly t="MOOSE" a={{ x: M + 60, y: 1232, w: W - 120, h: 230 }} b={{ x: 456, y: 824, w: 120, h: 60 }} at={6} land={33} to="#1c1c1c" />
-  <Script color={YEL} t="or on Tuesdays" y={870} at={0} out={30} size={96} rot={-4} />
-  <Tag t="Dover, NH" y={1600} at={44} /><Tag t="Trivia Tuesdays" y={1666} at={50} size={44} color={CREAM} />
+  <Script color={YEL} t="or on Tuesdays" y={870} at={0} out={30} size={124} rot={-4} />
+  <Tag t="Dover, NH" y={1600} at={44} /><Tag t="Trivia Tuesdays" y={1666} at={50} size={54} color={YEL} />
 </Still>;
 
 // ---- intro + end -----------------------------------------------------------------
@@ -196,8 +196,8 @@ const End: React.FC = () => { const f = useCurrentFrame();
         <span style={{ fontSize: 34, fontWeight: 600, opacity: 0.85 }}>{town}</span>
       </div>; })}
     </div>
-    <Tag t="Trivia · Moose Tue · Earth Eagle Wed" y={1260} at={40} size={30} color={CREAM} />
-    <Script t="share it & shop small this week" x={M} y={1400} at={48} size={62} rot={-3} />
+    <Tag t="Trivia · Moose Tue · Earth Eagle Wed" y={1260} at={40} size={36} color={YEL} />
+    <Script t="share it & shop small this month" x={M} y={1400} at={48} size={62} rot={-3} />
   </>} />; };
 
 const PARTS: [React.FC, number, number?][] = [[Intro, INTRO], [Kid, KID], [KidPage, KIDPAGE], [StrollCup, CUP], [StrollMenu, MENU], [Clothes, CLOTHES], [WearPage, WEARPAGE], [Garrison, BAR, XF], [EarthEagle, BAR], [Moose, BAR], [End, END]];

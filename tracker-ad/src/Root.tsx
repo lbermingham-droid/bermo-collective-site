@@ -1,4 +1,5 @@
 import { Composition, Still } from "remotion";
+import { ShopSmall, SHOP_FPS, SHOP_DURATION } from "./Shop";
 import { Ad, FPS, DURATION } from "./Ad";
 import { SiteClip, SITE_FPS, SITE_DURATION } from "./SiteClip";
 import { InstaPhoto, InstaColorways, AppColorways, AppDark, AppBlocks, AppAgreed, AppBlueYellow, AppFlipped, AppBrand, AppBright, BrandBoards, InstaReel, INSTA_FPS, REEL_DURATION } from "./Insta";
@@ -17,4 +18,5 @@ export const Root = () => <>
   <Still id="AppBrand" component={AppBrand} width={2230} height={3110} />
   <Still id="AppBright" component={AppBright} width={2230} height={3110} />
   <Still id="BrandBoards" component={BrandBoards} width={2160} height={2700} />
+  <Composition id="ShopSmall" component={ShopSmall} durationInFrames={SHOP_DURATION} fps={SHOP_FPS} width={1080} height={1920} />
 </>;

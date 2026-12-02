@@ -18,7 +18,7 @@ const fonts = `@font-face{font-family:Anton;src:url(${staticFile("fonts/anton.wo
 @font-face{font-family:Caveat;font-weight:600;src:url(${staticFile("fonts/caveat-600.woff2")}) format("woff2")}
 @font-face{font-family:Baloo;font-weight:800;src:url(${staticFile("fonts/baloo2-800.woff2")}) format("woff2")}
 @font-face{font-family:InterVar;font-weight:100 900;src:url(${staticFile("fonts/inter-var.woff2")}) format("woff2")}`;
-const CREAM = "#FFF4DC";
+const CREAM = "#FFF4DC", YEL = "#F5DD4B";
 const MATTES: [number, number][] = [[0, 57], [57, 84], [168, 216], [216, 246]];
 const hasMatte = (n: number) => MATTES.some(([a, b]) => n >= a && n < b);
 const pad4 = (n: number) => String(n).padStart(4, "0");
@@ -29,15 +29,15 @@ const useSp = (at: number, stiff = 200, damp = 16) => { const f = useCurrentFram
 type Shot = { from: number; to: number; rate: number };
 // Plays source frames [from, to). `behind` sits between the footage and the cut-out subject
 // (only on frames that have a cutout); `front` sits over everything.
-const Clip: React.FC<{ s: Shot; len: number; behind?: React.ReactNode; front?: React.ReactNode; dim?: number; enter?: boolean }> = ({ s, len, behind, front, dim = 0.14, enter = true }) => {
+const Clip: React.FC<{ s: Shot; len: number; behind?: React.ReactNode; front?: React.ReactNode; dim?: number; enter?: boolean; shift?: number }> = ({ s, len, behind, front, dim = 0.14, enter = true, shift = 0 }) => {
   const f = useCurrentFrame(); const src = Math.min(s.to - 1, Math.floor(s.from + f * s.rate));
   const punch = 1 + (enter ? 0.07 * (1 - ease(f, 0, 9)) : 0) + 0.03 * (f / len); const out = ease(f, len - 5, len);
   return <AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>
     <AbsoluteFill style={{ transform: `scale(${punch + out * 0.05})`, filter: `blur(${out * 6}px)` }}>
-      <OffthreadVideo src={staticFile("clips/shop.mp4")} muted startFrom={s.from} playbackRate={s.rate} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+      <OffthreadVideo src={staticFile("clips/shop.mp4")} muted startFrom={s.from} playbackRate={s.rate} style={{ width: "100%", height: "100%", objectFit: "cover", transform: `translateY(${shift}px)` }} />
       <AbsoluteFill style={{ background: `linear-gradient(180deg, rgba(0,0,0,${dim + 0.2}) 0%, rgba(0,0,0,${dim}) 40%, rgba(0,0,0,${dim + 0.22}) 100%)` }} />
       {behind}
-      {behind && hasMatte(src) ? <Img src={staticFile(`mattes/shop/${pad4(src)}.webp`)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : null}
+      {behind && hasMatte(src) ? <Img src={staticFile(`mattes/shop/${pad4(src)}.webp`)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", transform: `translateY(${shift}px)` }} /> : null}
       {front}
     </AbsoluteFill>
   </AbsoluteFill>;
@@ -85,41 +85,45 @@ const W = 1080 - M * 2;
 // ---- 1. Little Rad Kid: pops from behind him, then the shop page scrolls over it ----
 // source 57-84 the kid (cutouts), 84-168 the shop page scrolling (white), 168-216 a product page
 const LRK = 159;
-const LittleRadKid: React.FC = () => { const f = useCurrentFrame(); const page = f >= 27; const rise = ease(f, 3, 22, Easing.bezier(0.2, 0.9, 0.25, 1));
-  const names = (blend: boolean) => <>
-    <div style={{ position: "absolute", inset: 0, transform: `translateY(${(1 - rise) * 150}px)` }}>
-      <Name t="LITTLE RAD KID" a={{ x: M, y: 236, w: W, h: 140 }} at={3} color={blend ? "#141414" : "#fff"} blend={blend} fade={[92, 108]} />
-    </div>
-  </>;
-  return <Clip s={{ from: 57, to: 216, rate: 1 }} len={LRK} behind={page ? undefined : names(false)} front={<>
-    {page ? names(true) : null}
-    <Script t="first stop" y={392} at={10} out={92} />
+// The kid shot is moved down 150 px so the name can rise from behind him to sit fully above his beanie.
+const LittleRadKid: React.FC = () => { const f = useCurrentFrame(); const kid = f < 27;
+  const rise = ease(f, 2, 22, Easing.bezier(0.2, 0.9, 0.25, 1));
+  const name = (behind: boolean) => <div style={{ position: "absolute", inset: 0, transform: `translateY(${(1 - rise) * 330}px)` }}>
+    <Name t="LITTLE RAD KID" a={{ x: M + 30, y: 210, w: W - 60, h: 132 }} at={2} color={YEL} blend={!behind && !kid} fade={[92, 108]} />
+  </div>;
+  // while he is on screen the name starts behind him and rises clear; once the shop page shows,
+  // it stays put and the page's photos and text pass over it (darken), then it fades out
+  return <Clip s={{ from: 57, to: 216, rate: 1 }} len={LRK} shift={kid ? 150 : 0} behind={kid && rise < 0.98 ? name(true) : undefined} front={<>
+    {kid && rise < 0.98 ? null : name(false)}
+    <Script t="first stop" x={640} y={330} at={16} out={92} size={80} rot={-6} />
     <Tag t="Kids' clothing · shop online" y={1560} at={12} />
   </>} />; };
 
 // ---- 2. Stroll Café: the name grows out from both sides of the cup ----
 const STROLL = 71 + 74;
-const StrollCup: React.FC = () => { const f = useCurrentFrame(); const k = ease(f, 4, 26, Easing.bezier(0.2, 0.9, 0.2, 1));
-  // cup is x 392-837; the word starts as narrow as the cup, centred on it, and widens past both edges
-  const w = interpolate(k, [0, 1], [380, 1000]), cx = 614;
-  return <Clip s={{ from: 0, to: 57, rate: 0.8 }} len={71} behind={<div style={{ position: "absolute", left: cx - w / 2, top: 900, width: w, height: 300, opacity: ease(f, 2, 8) }}><Fit t="STROLL" color="#fff" /></div>}
-    front={<><Script t="coffee at" y={760} at={8} /><Tag t="Café & wine bar" y={1270} at={20} /></>} />; };
+const StrollCup: React.FC = () => { const f = useCurrentFrame();
+  const k = ease(f, 3, 22, Easing.bezier(0.2, 0.9, 0.2, 1)), up = ease(f, 26, 44, Easing.bezier(0.5, 0, 0.2, 1));
+  // cup is x 392-837, lid top y 837: the word grows out from behind it, then lifts clear above the lid
+  const w = interpolate(k, [0, 1], [360, 900]), cx = 614, y = interpolate(up, [0, 1], [930, 600]), behind = up < 0.5;
+  const word = <div style={{ position: "absolute", left: cx - w / 2, top: y, width: w, height: 210, opacity: ease(f, 2, 7) }}><Fit t="STROLL" color={YEL} /></div>;
+  return <Clip s={{ from: 0, to: 57, rate: 0.8 }} len={71} behind={behind ? word : undefined}
+    front={<>{behind ? null : word}<Script t="coffee at" x={600} y={800} at={30} size={80} rot={-6} /><Tag t="Café & wine bar" y={1330} at={30} /></>} />; };
 const StrollMenu: React.FC = () => <Clip s={{ from: 309, to: 402, rate: 1.25 }} len={74} enter={false} front={<>
-  <Name t="STROLL CAFÉ" a={{ x: M, y: 250, w: W, h: 150 }} at={2} />
+  <Name t="STROLL CAFÉ" a={{ x: M + 60, y: 250, w: W - 120, h: 130 }} at={2} color={YEL} />
   <Tag t="Portsmouth, NH" y={430} at={8} /></>} />;
 
 // ---- 3. Wear House: behind the clothes, then out in front, then the page scrolls over it ----
 // source 216-246 clothes (cutouts), 246-309 the shop's Instagram scrolling (white)
 const WEAR = 116;
-const WearHouse: React.FC = () => { const f = useCurrentFrame(); const front = f >= 18, page = f >= 38;
-  const pop = front && !page ? 1 + 0.08 * Math.sin(Math.min(1, (f - 18) / 8) * Math.PI) : 1;
-  const names = (blend: boolean) => <div style={{ position: "absolute", inset: 0, transform: `scale(${pop})`, transformOrigin: "50% 40%" }}>
-    <Name t="WEAR" a={{ x: M + 140, y: 640, w: W - 280, h: 210 }} at={3} color={blend ? "#141414" : "#fff"} blend={blend} fade={[96, 110]} />
-    <Name t="HOUSE" a={{ x: M + 100, y: 868, w: W - 200, h: 210 }} at={7} color={blend ? "#141414" : "#fff"} blend={blend} fade={[96, 110]} />
+const WearHouse: React.FC = () => { const f = useCurrentFrame(); const page = f >= 38;
+  // starts behind the jacket (left), slides right and out past the clothes; in front from frame 16
+  const out = ease(f, 2, 24, Easing.bezier(0.2, 0.9, 0.25, 1)), front = f >= 16;
+  const name = <div style={{ position: "absolute", inset: 0, transform: `translateX(${(1 - out) * -380}px)` }}>
+    <Name t="WEAR HOUSE" a={{ x: M + 60, y: 470, w: W - 120, h: 150 }} at={2} color={YEL} blend={page} fade={[96, 110]} />
   </div>;
-  return <Clip s={{ from: 216, to: 309, rate: 0.8 }} len={WEAR} behind={front ? undefined : names(false)} front={<>
-    {front ? names(page) : null}
-    <Script t="then shop" y={530} at={0} out={96} />
+  return <Clip s={{ from: 216, to: 309, rate: 0.8 }} len={WEAR} behind={front ? undefined : name} front={<>
+    {front ? name : null}
+    <Script t="then shop" x={540} y={612} at={18} out={96} size={80} rot={-6} />
     <Tag t="Consignment · Portsmouth, NH" y={1560} at={12} />
   </>} />; };
 
@@ -152,18 +156,21 @@ const Moose: React.FC = () => <Still n={456} len={BAR} ox={515} oy={790}>
 const INTRO = 84, END = 120;
 const Round: React.FC<{ t: string; y: number; at: number; size: number }> = ({ t, y, at, size }) => { const s = useSp(at, 180, 15);
   return <div style={{ position: "absolute", left: 0, right: 0, top: y, textAlign: "center", fontFamily: "Baloo", fontWeight: 800, fontSize: size, lineHeight: 1, color: "#fff", letterSpacing: -size * 0.02, opacity: Math.min(1, s * 1.6), transform: `translateY(${(1 - s) * 40}px) scale(${0.92 + 0.08 * s})`, textShadow: "0 4px 22px rgba(0,0,0,.45)" }}>{t}</div>; };
-const Intro: React.FC = () => <Clip s={{ from: 510, to: 570, rate: 0.7 }} len={INTRO} dim={0.24} front={<>
-  <Tag t="Shop small" y={300} at={0} size={32} />
-  <Round t="Support" y={380} at={4} size={168} /><Round t="Locals" y={540} at={9} size={168} /><Round t="Month" y={700} at={14} size={168} />
-  <Tag t="6 Seacoast spots to love this month" y={1300} at={26} size={30} /></>} />;
+const Intro: React.FC = () => <Clip s={{ from: 510, to: 570, rate: 0.7 }} len={INTRO} dim={0.28} front={<>
+  <Tag t="Shop small" y={250} at={0} size={32} />
+  <Name t="SUPPORT" a={{ x: M, y: 320, w: W, h: 230 }} at={3} />
+  <Name t="SMALL" a={{ x: M, y: 568, w: W, h: 230 }} at={7} />
+  <Name t="BUSINESS" a={{ x: M, y: 816, w: W, h: 230 }} at={11} />
+  <Name t="MONTH" a={{ x: M, y: 1064, w: W, h: 230 }} at={15} />
+  <Tag t="6 Seacoast spots to love this month" y={1340} at={26} size={30} /></>} />;
 const LIST: [string, string][] = [["Little Rad Kid", "Online"], ["Stroll Café", "Portsmouth"], ["Wear House", "Portsmouth"], ["Garrison City Beerworks", "Dover"], ["Earth Eagle", "Somersworth"], ["Thirsty Moose", "Dover"]];
 const End: React.FC = () => { const f = useCurrentFrame();
   return <Clip s={{ from: 510, to: 570, rate: 0.5 }} len={END + 6} dim={0.45} front={<>
     <Tag t="Shop small" y={240} at={0} size={32} />
-    <Round t="Support locals." y={300} at={2} size={124} />
+    <Name t="SUPPORT SMALL BUSINESS" a={{ x: M, y: 300, w: W, h: 150 }} at={2} />
     <div style={{ position: "absolute", left: M, right: M, top: 520, fontFamily: "InterVar", color: "#fff", textShadow: "0 2px 14px rgba(0,0,0,.6)" }}>
       {LIST.map(([n, town], i) => { const k = ease(f, 10 + i * 4, 20 + i * 4); return <div key={n} style={{ display: "flex", alignItems: "baseline", gap: 22, padding: "16px 0", borderBottom: i < LIST.length - 1 ? "2px solid rgba(255,255,255,.22)" : "none", opacity: k, transform: `translateX(${(1 - k) * -40}px)` }}>
-        <span style={{ fontFamily: "Baloo", fontWeight: 800, fontSize: 48, width: 46, opacity: 0.7 }}>{i + 1}</span>
+        <span style={{ fontFamily: "Anton", fontSize: 48, width: 46, color: YEL }}>{i + 1}</span>
         <span style={{ fontSize: 46, fontWeight: 800, letterSpacing: -0.8, flex: 1 }}>{n}</span>
         <span style={{ fontSize: 34, fontWeight: 600, opacity: 0.85 }}>{town}</span>
       </div>; })}

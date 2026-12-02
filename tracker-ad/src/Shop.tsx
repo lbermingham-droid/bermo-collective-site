@@ -48,9 +48,9 @@ const Clip: React.FC<{ s: Shot; len: number; behind?: React.ReactNode; front?: R
     {front}
   </AbsoluteFill>;
 };
-const Still: React.FC<{ n: number; len: number; ox: number; oy: number; children?: React.ReactNode }> = ({ n, len, ox, oy, children }) => {
+const Still: React.FC<{ n: number; len: number; ox: number; oy: number; fadeIn?: number; children?: React.ReactNode }> = ({ n, len, ox, oy, fadeIn = 0, children }) => {
   const f = useCurrentFrame(); const z = 1 + 0.04 * (f / len);
-  return <AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>
+  return <AbsoluteFill style={{ background: fadeIn ? "transparent" : "#000", overflow: "hidden", opacity: fadeIn ? ease(f, 0, fadeIn, Easing.inOut(Easing.ease)) : 1 }}>
     <AbsoluteFill style={{ transform: `scale(${z})`, transformOrigin: `${ox}px ${oy}px` }}>
       <Img src={staticFile(`clips/shop-${n}.jpg`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,.34) 0%, rgba(0,0,0,.12) 40%, rgba(0,0,0,.3) 100%)" }} />
@@ -76,9 +76,9 @@ const Fly: React.FC<{ t: string; a: Box; b: Box; at: number; land: number; to: s
     <Fit t={t} color={interpolateColors(k, [0, 1], ["#ffffff", to])} />
   </div>;
 };
-const Script: React.FC<{ t: string; x?: number; y: number; at: number; size?: number; rot?: number; out?: number }> = ({ t, x = M + 6, y, at, size = 80, rot = -5, out }) => {
+const Script: React.FC<{ t: string; x?: number; y: number; at: number; size?: number; rot?: number; out?: number; color?: string }> = ({ t, x = M + 6, y, at, size = 80, rot = -5, out, color = "#fff" }) => {
   const f = useCurrentFrame(); const k = ease(f, at, at + 12); const o = out ? 1 - ease(f, out, out + 8) : 1;
-  return <div style={{ position: "absolute", left: x, top: y, padding: "10px 24px 26px 6px", fontFamily: "Caveat", fontWeight: 600, fontSize: size, lineHeight: 1.1, color: "#fff", transform: `rotate(${rot}deg)`, clipPath: `inset(0 ${100 - k * 100}% 0 0)`, opacity: o, textShadow: "0 3px 14px rgba(0,0,0,.5)", whiteSpace: "nowrap" }}>{t}</div>;
+  return <div style={{ position: "absolute", left: x, top: y, padding: "10px 24px 26px 6px", fontFamily: "Caveat", fontWeight: 600, fontSize: size, lineHeight: 1.1, color, transform: `rotate(${rot}deg)`, clipPath: `inset(0 ${100 - k * 100}% 0 0)`, opacity: o, textShadow: "0 3px 14px rgba(0,0,0,.5)", whiteSpace: "nowrap" }}>{t}</div>;
 };
 const Tag: React.FC<{ t: string; y: number; at: number; size?: number; color?: string }> = ({ t, y, at, size = 38, color = "#fff" }) => {
   const f = useCurrentFrame(); const k = ease(f, at, at + 10);
@@ -97,12 +97,12 @@ const Kid: React.FC = () => { const f = useCurrentFrame(); const k = ease(f, 6, 
     behind={<Held t="LITTLE RAD KID" box={{ ...KID_BOX, y: KID_BOX.y + (1 - k) * 380 }} opacity={ease(f, 4, 10)} />}
     front={<><Script t="first stop" x={650} y={330} at={34} rot={-6} /><Tag t="Kids' clothing" y={1560} at={30} /></>} />; };
 // his shop page: the name holds its place; photos and text scroll over it; gone before the product page (source 168)
-const KidPage: React.FC = () => { const f = useCurrentFrame();
-  return <Clip s={{ from: 84, to: 216, rate: 1 }} len={KIDPAGE} dim={0.02} zoom={false} behind={<Held t="LITTLE RAD KID" box={KID_BOX} opacity={1 - ease(f, 58, 76)} />}
-    front={<Tag t="Kids' clothing · shop online" y={1560} at={0} />} />; };
+const KidPage: React.FC = () => { const f = useCurrentFrame(); const under = ease(f, 28, 40);   // 2nd row reaches the name around source frame 112-124
+  return <Clip s={{ from: 84, to: 216, rate: 1 }} len={KIDPAGE} dim={0.02} zoom={false} behind={<Held t="LITTLE RAD KID" box={KID_BOX} opacity={1 - ease(f, 60, 76)} />}
+    front={<><Held t="LITTLE RAD KID" box={KID_BOX} opacity={1 - under} /><Tag t="Kids' clothing · shop online" y={1560} at={0} /></>} />; };
 
 // ---- 2. Stroll Café ----
-const CUP = 84, MENU = 74;
+const CUP = 84, MENU = 86;
 // cup is x 392-837, lid top y 837. The word grows out from behind the cup on both sides, then lifts clear above the lid.
 const StrollCup: React.FC = () => { const f = useCurrentFrame();
   const k = ease(f, 6, 30, RISE), up = ease(f, 34, 58, Easing.bezier(0.45, 0, 0.2, 1));
@@ -110,41 +110,42 @@ const StrollCup: React.FC = () => { const f = useCurrentFrame();
   return <Clip s={{ from: 0, to: 57, rate: 57 / CUP }} len={CUP} behind={<Held t="STROLL" box={{ x: 614 - w / 2, y, w, h: 205 }} opacity={ease(f, 4, 10)} />}
     front={<><Script t="coffee at" x={130} y={436} at={52} rot={-6} /><Tag t="Café & wine bar" y={1330} at={50} /></>} />; };
 const StrollMenu: React.FC = () => { const f = useCurrentFrame();
-  return <Clip s={{ from: 309, to: 402, rate: 1.25 }} len={MENU} front={<>
+  return <Clip s={{ from: 309, to: 395, rate: 1 }} len={MENU} zoom={false} front={<>
     <Held t="STROLL CAFÉ" box={{ x: M + 60, y: 250, w: W - 120, h: 130 }} opacity={ease(f, 0, 8)} />
     <Tag t="Portsmouth, NH" y={410} at={6} /></>} />; };
 
 // ---- 3. Wear House ----
-const WEAR_BOX: Box = { x: M + 60, y: 190, w: W - 120, h: 140 };
+const WEAR_BOX: Box = { x: 100, y: 590, w: 880, h: 205 };
 const CLOTHES = 62, WEARPAGE = 79;
-// the clothes, slowed, moved down 210 px: the name rises from behind the jacket to sit above the mannequins
-const Clothes: React.FC = () => { const f = useCurrentFrame(); const k = ease(f, 6, 40, RISE);
-  return <Clip s={{ from: 216, to: 246, rate: 30 / CLOTHES }} len={CLOTHES} shift={210} zoom={false}
-    behind={<Held t="WEAR HOUSE" box={{ ...WEAR_BOX, y: WEAR_BOX.y + (1 - k) * 420 }} opacity={ease(f, 4, 10)} />}
-    front={<><Script t="then shop" x={90} y={86} at={34} rot={-5} /><Tag t="Consignment" y={1560} at={30} /></>} />; };
-const WearPage: React.FC = () => { const f = useCurrentFrame();
+// no cutout here (it showed): the name sits faded, as if behind the window, then pops out to full colour
+const Clothes: React.FC = () => { const f = useCurrentFrame(); const p = useSp(30, 260, 13);
+  return <Clip s={{ from: 216, to: 246, rate: 30 / CLOTHES }} len={CLOTHES} zoom={false} front={<>
+    <div style={{ position: "absolute", inset: 0, transform: `scale(${0.94 + 0.06 * p})`, transformOrigin: "50% 36%" }}><Held t="WEAR HOUSE" box={WEAR_BOX} opacity={ease(f, 4, 12) * (0.38 + 0.62 * Math.min(1, p))} /></div>
+    <Script t="then shop" x={130} y={436} at={36} rot={-6} /><Tag t="Consignment" y={1560} at={30} /></>} />; };
+const WearPage: React.FC = () => { const f = useCurrentFrame(); const under = ease(f, 22, 36);
   return <Clip s={{ from: 246, to: 309, rate: 0.8 }} len={WEARPAGE} dim={0.02} zoom={false} behind={<Held t="WEAR HOUSE" box={WEAR_BOX} opacity={1 - ease(f, 46, 62)} />}
-    front={<Tag t="Consignment · Portsmouth, NH" y={1560} at={0} />} />; };
+    front={<><Held t="WEAR HOUSE" box={WEAR_BOX} opacity={1 - under} /><Tag t="Consignment · Portsmouth, NH" y={1560} at={0} /></>} />; };
 
 // ---- 4-6. the bars: the big name flies onto the printed name in the photo (unchanged) ----
 const BAR = 78;
-const Garrison: React.FC = () => <Still n={492} len={BAR} ox={980} oy={360}>
-  <Fly t="GARRISON" a={{ x: M, y: 640, w: W, h: 200 }} b={{ x: 896, y: 232, w: 340, h: 86 }} at={2} land={30} to="#2a2a2a" />
-  <Fly t="CITY" a={{ x: M + 200, y: 860, w: W - 400, h: 200 }} b={{ x: 896, y: 336, w: 150, h: 86 }} at={6} land={33} to="#2a2a2a" />
-  <Fly t="BEERWORKS" a={{ x: M, y: 1080, w: W, h: 200 }} b={{ x: 896, y: 440, w: 380, h: 86 }} at={10} land={36} to="#2a2a2a" />
-  <Script t="beers at" y={520} at={0} out={30} size={96} rot={-4} />
-  <Tag t="Dover, NH" y={1600} at={44} />
+const XF = 14;   // cross-dissolve from the Wear House page
+const Garrison: React.FC = () => <Still n={492} len={BAR + XF} ox={980} oy={360} fadeIn={XF}>
+  <Fly t="GARRISON" a={{ x: M, y: 640, w: W, h: 200 }} b={{ x: 896, y: 232, w: 340, h: 86 }} at={2 + XF} land={30 + XF} to="#2a2a2a" />
+  <Fly t="CITY" a={{ x: M + 200, y: 860, w: W - 400, h: 200 }} b={{ x: 896, y: 336, w: 150, h: 86 }} at={6 + XF} land={33 + XF} to="#2a2a2a" />
+  <Fly t="BEERWORKS" a={{ x: M, y: 1080, w: W, h: 200 }} b={{ x: 896, y: 440, w: 380, h: 86 }} at={10 + XF} land={36 + XF} to="#2a2a2a" />
+  <Script color={YEL} t="beers at" y={520} at={0 + XF} out={30 + XF} size={96} rot={-4} />
+  <Tag t="Dover, NH" y={1600} at={44 + XF} />
 </Still>;
 const EarthEagle: React.FC = () => <Still n={420} len={BAR} ox={354} oy={1312}>
   <Fly t="EARTH" a={{ x: M + 60, y: 330, w: W - 120, h: 260 }} b={{ x: 168, y: 1196, w: 350, h: 116, r: -10 }} at={2} land={30} to="#F3E4DA" />
   <Fly t="EAGLE" a={{ x: M + 60, y: 612, w: W - 120, h: 260 }} b={{ x: 199, y: 1318, w: 330, h: 116, r: -10 }} at={6} land={33} to="#F3E4DA" />
-  <Script t="trivia night" y={214} at={0} out={30} size={96} rot={-4} />
+  <Script color={YEL} t="trivia night" y={214} at={0} out={30} size={96} rot={-4} />
   <Tag t="Somersworth, NH" y={1640} at={44} /><Tag t="Trivia Wednesdays" y={1706} at={50} size={44} color={CREAM} />
 </Still>;
 const Moose: React.FC = () => <Still n={456} len={BAR} ox={515} oy={790}>
   <Fly t="THIRSTY" a={{ x: M, y: 980, w: W, h: 230 }} b={{ x: 445, y: 690, w: 138, h: 54, r: -4 }} at={2} land={30} to="#1c1c1c" />
   <Fly t="MOOSE" a={{ x: M + 60, y: 1232, w: W - 120, h: 230 }} b={{ x: 456, y: 824, w: 120, h: 60 }} at={6} land={33} to="#1c1c1c" />
-  <Script t="or on Tuesdays" y={870} at={0} out={30} size={96} rot={-4} />
+  <Script color={YEL} t="or on Tuesdays" y={870} at={0} out={30} size={96} rot={-4} />
   <Tag t="Dover, NH" y={1600} at={44} /><Tag t="Trivia Tuesdays" y={1666} at={50} size={44} color={CREAM} />
 </Still>;
 
@@ -170,10 +171,10 @@ const End: React.FC = () => { const f = useCurrentFrame();
     <Script t="share it & shop small this week" x={M} y={1400} at={48} size={62} rot={-3} />
   </>} />; };
 
-const PARTS: [React.FC, number][] = [[Intro, INTRO], [Kid, KID], [KidPage, KIDPAGE], [StrollCup, CUP], [StrollMenu, MENU], [Clothes, CLOTHES], [WearPage, WEARPAGE], [Garrison, BAR], [EarthEagle, BAR], [Moose, BAR], [End, END]];
+const PARTS: [React.FC, number, number?][] = [[Intro, INTRO], [Kid, KID], [KidPage, KIDPAGE], [StrollCup, CUP], [StrollMenu, MENU], [Clothes, CLOTHES], [WearPage, WEARPAGE], [Garrison, BAR, XF], [EarthEagle, BAR], [Moose, BAR], [End, END]];
 export const SHOP_DURATION = PARTS.reduce((a, p) => a + p[1], 0);
 export const ShopSmall: React.FC = () => { let at = 0;
   return <AbsoluteFill style={{ background: "#000" }}>
     <style>{fonts}</style>
-    {PARTS.map(([P, len], i) => { const from = at; at += len; return <Sequence key={i} from={from} durationInFrames={len} layout="none"><P /></Sequence>; })}
+    {PARTS.map(([P, len, over = 0], i) => { const from = at - over; at += len; return <Sequence key={i} from={from} durationInFrames={len + over} layout="none"><P /></Sequence>; })}
   </AbsoluteFill>; };

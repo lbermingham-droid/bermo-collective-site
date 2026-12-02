@@ -59,6 +59,19 @@ const Still: React.FC<{ n: number; len: number; ox: number; oy: number; fadeIn?:
   </AbsoluteFill>;
 };
 
+const Photo: React.FC<{ n: number; len: number; z0?: number; z1?: number; ox?: number; oy?: number; matte?: boolean; behind?: React.ReactNode; front?: React.ReactNode }> = ({ n, len, z0 = 1, z1 = 1.045, ox = 540, oy = 960, matte, behind, front }) => {
+  const f = useCurrentFrame(); const z = interpolate(f, [0, len], [z0, z1]); const im: React.CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" };
+  return <AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>
+    <AbsoluteFill style={{ transform: `scale(${z})`, transformOrigin: `${ox}px ${oy}px` }}>
+      <Img src={staticFile(`clips/shop-${n}.jpg`)} style={im} />
+      <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,.32) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.32) 100%)" }} />
+      {behind}
+      {matte ? <Img src={staticFile(`mattes/shop/${pad4(n)}.webp`)} style={im} /> : null}
+      {front}
+    </AbsoluteFill>
+  </AbsoluteFill>;
+};
+
 // ---- type ----------------------------------------------------------------------
 const Fit: React.FC<{ t: string; color: string }> = ({ t, color }) =>
   <svg viewBox="0 0 1000 200" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible" }}>
@@ -97,9 +110,9 @@ const Kid: React.FC = () => { const f = useCurrentFrame(); const k = ease(f, 6, 
     behind={<Held t="LITTLE RAD KID" box={{ ...KID_BOX, y: KID_BOX.y + (1 - k) * 380 }} opacity={ease(f, 4, 10)} />}
     front={<><Script t="first stop" x={650} y={330} at={34} rot={-6} /><Tag t="Kids' clothing" y={1560} at={30} /></>} />; };
 // his shop page: the name holds its place; photos and text scroll over it; gone before the product page (source 168)
-const KidPage: React.FC = () => { const f = useCurrentFrame(); const under = ease(f, 28, 40);   // 2nd row reaches the name around source frame 112-124
-  return <Clip s={{ from: 84, to: 216, rate: 1 }} len={KIDPAGE} dim={0.02} zoom={false} behind={<Held t="LITTLE RAD KID" box={KID_BOX} opacity={1 - ease(f, 60, 76)} />}
-    front={<><Held t="LITTLE RAD KID" box={KID_BOX} opacity={1 - under} /><Tag t="Kids' clothing · shop online" y={1560} at={0} /></>} />; };
+const KidPage: React.FC = () => { const f = useCurrentFrame(); const under = f >= 32, gone = f >= 60;   // source 116: the gap before row 2 is on the name; source 144: fully covered
+  return <Clip s={{ from: 84, to: 216, rate: 1 }} len={KIDPAGE} dim={0.02} zoom={false} behind={under && !gone ? <Held t="LITTLE RAD KID" box={KID_BOX} /> : undefined}
+    front={<>{under ? null : <Held t="LITTLE RAD KID" box={KID_BOX} />}<Tag t="Kids' clothing · shop online" y={1560} at={0} /></>} />; };
 
 // ---- 2. Stroll Café ----
 const CUP = 84, MENU = 86;
@@ -107,7 +120,7 @@ const CUP = 84, MENU = 86;
 const StrollCup: React.FC = () => { const f = useCurrentFrame();
   const k = ease(f, 6, 30, RISE), up = ease(f, 34, 58, Easing.bezier(0.45, 0, 0.2, 1));
   const w = interpolate(k, [0, 1], [360, 880]), y = interpolate(up, [0, 1], [930, 590]);
-  return <Clip s={{ from: 0, to: 57, rate: 57 / CUP }} len={CUP} behind={<Held t="STROLL" box={{ x: 614 - w / 2, y, w, h: 205 }} opacity={ease(f, 4, 10)} />}
+  return <Photo n={20} len={CUP} matte ox={614} oy={1100} behind={<Held t="STROLL" box={{ x: 614 - w / 2, y, w, h: 205 }} opacity={ease(f, 4, 10)} />}
     front={<><Script t="coffee at" x={130} y={436} at={52} rot={-6} /><Tag t="Café & wine bar" y={1330} at={50} /></>} />; };
 const StrollMenu: React.FC = () => { const f = useCurrentFrame();
   return <Clip s={{ from: 309, to: 395, rate: 1 }} len={MENU} zoom={false} front={<>
@@ -116,15 +129,21 @@ const StrollMenu: React.FC = () => { const f = useCurrentFrame();
 
 // ---- 3. Wear House ----
 const WEAR_BOX: Box = { x: 100, y: 590, w: 880, h: 205 };
-const CLOTHES = 62, WEARPAGE = 79;
-// no cutout here (it showed): the name sits faded, as if behind the window, then pops out to full colour
-const Clothes: React.FC = () => { const f = useCurrentFrame(); const p = useSp(30, 260, 13);
-  return <Clip s={{ from: 216, to: 246, rate: 30 / CLOTHES }} len={CLOTHES} zoom={false} front={<>
-    <div style={{ position: "absolute", inset: 0, transform: `scale(${0.94 + 0.06 * p})`, transformOrigin: "50% 36%" }}><Held t="WEAR HOUSE" box={WEAR_BOX} opacity={ease(f, 4, 12) * (0.38 + 0.62 * Math.min(1, p))} /></div>
-    <Script t="then shop" x={130} y={436} at={36} rot={-6} /><Tag t="Consignment" y={1560} at={30} /></>} />; };
-const WearPage: React.FC = () => { const f = useCurrentFrame(); const under = ease(f, 22, 36);
-  return <Clip s={{ from: 246, to: 309, rate: 0.8 }} len={WEARPAGE} dim={0.02} zoom={false} behind={<Held t="WEAR HOUSE" box={WEAR_BOX} opacity={1 - ease(f, 46, 62)} />}
-    front={<><Held t="WEAR HOUSE" box={WEAR_BOX} opacity={1 - under} /><Tag t="Consignment · Portsmouth, NH" y={1560} at={0} /></>} />; };
+const CLOTHES = 66, WEARPAGE = 79, POP = 30;
+// one still + one cutout (smooth): the name starts BEHIND the jacket, then pops out in front, full colour
+const Clothes: React.FC = () => { const f = useCurrentFrame(); const out = f >= POP; const p = spring({ frame: f - POP, fps: SHOP_FPS, config: { damping: 11, stiffness: 240, mass: 0.7 } });
+  const name = <div style={{ position: "absolute", inset: 0, transform: `scale(${out ? 0.9 + 0.1 * p : 0.9})`, transformOrigin: "50% 36%" }}><Held t="WEAR HOUSE" box={WEAR_BOX} opacity={out ? 1 : ease(f, 4, 12) * 0.8} /></div>;
+  return <Photo n={230} len={CLOTHES} matte={!out} behind={out ? undefined : name}
+    front={<>{out ? name : null}<Script t="then shop" x={130} y={436} at={POP + 6} rot={-6} /><Tag t="Consignment" y={1560} at={30} /></>} />; };
+// their Instagram slides up over the name and covers it
+const WearPage: React.FC = () => { const f = useCurrentFrame(); const up = ease(f, 0, 18, Easing.bezier(0.3, 0, 0.15, 1));
+  return <AbsoluteFill style={{ background: "#000" }}>
+    <Photo n={230} len={WEARPAGE} z0={1.045} z1={1.045} front={<><Held t="WEAR HOUSE" box={WEAR_BOX} /><Script t="then shop" x={130} y={436} at={-20} rot={-6} /></>} />
+    <AbsoluteFill style={{ transform: `translateY(${(1 - up) * 1920}px)`, boxShadow: "0 -30px 60px rgba(0,0,0,.45)" }}>
+      <OffthreadVideo src={staticFile("clips/shop.mp4")} muted startFrom={250} playbackRate={0.75} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+    </AbsoluteFill>
+    <Tag t="Consignment · Portsmouth, NH" y={1560} at={0} />
+  </AbsoluteFill>; };
 
 // ---- 4-6. the bars: the big name flies onto the printed name in the photo (unchanged) ----
 const BAR = 78;

@@ -1,5 +1,6 @@
 import { Composition, Still } from "remotion";
 import { Advent, ADVENT_FPS, adventDuration } from "./Advent";
+import { Advent3D } from "./Advent3D";
 import { ShopSmall, SHOP_FPS, SHOP_DURATION } from "./Shop";
 import { Ad, FPS, DURATION } from "./Ad";
 import { SiteClip, SITE_FPS, SITE_DURATION } from "./SiteClip";
@@ -21,4 +22,5 @@ export const Root = () => <>
   <Still id="BrandBoards" component={BrandBoards} width={2160} height={2700} />
   <Composition id="ShopSmall" component={ShopSmall} durationInFrames={SHOP_DURATION} fps={SHOP_FPS} width={1080} height={1920} />
   <Composition id="Advent" component={Advent} durationInFrames={adventDuration(1)} fps={ADVENT_FPS} width={1080} height={1920} defaultProps={{ day: 1 }} calculateMetadata={({ props }) => ({ durationInFrames: adventDuration(props.day) })} />
+  <Composition id="Advent3D" component={Advent3D} durationInFrames={190} fps={30} width={1080} height={1920} defaultProps={{ day: 6 }} />
 </>;

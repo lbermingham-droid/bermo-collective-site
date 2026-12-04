@@ -389,7 +389,7 @@ Rules now encoded, in order of importance:
 
 Coverage of ChatGPT's 154-name wish list (rough, python matcher): RepDB
 103, Bryl Lim 80, free-exercise-db 78; 31 in none of the three, mostly
-boxing (jab/cross/hook), Seacoast Kettlebell's own names (crush curl,
+boxing (jab/cross/hook), one gym's own names (crush curl,
 pullover sit-up, plank drag) and a few naming mismatches. Those get the
 placeholder until she adds a photo — never a wrong image.
 

@@ -82,8 +82,10 @@ Keys or tokens; her footage and photos (`tracker-ad/public/clips/`,
 mattes); real gym members' names or the gym's paper sheets; client data.
 History was scanned on Dec 4, 2026 (314 commits): no keys, tokens, env
 files or footage found. The rendered website clips in `tracker-ad/site/`
-are committed on purpose (made-up data). A real gym is named once in
-`tracker/docs/HISTORY.md`; nothing else identifies a client.
+are committed on purpose (made-up data). **Never name a real gym, client or member anywhere in this repo** — not
+in notes, comments, commit messages or demo data. Say "the gym". (A gym's
+name sat in the notes from v50 until Dec 4, 2026; it is removed from the
+files but still readable in older commits unless the history is rewritten.)
 
 ---
 

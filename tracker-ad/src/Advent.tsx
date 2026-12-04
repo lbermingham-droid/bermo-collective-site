@@ -27,7 +27,7 @@ export const DAYS: Day[] = [
 ];
 
 // ---- layout: 4 x 3 doors, each 9:16 so the video inside matches the frame exactly ----
-const DW = 190, DH = 338, GAP = 9, GX = (1080 - (4 * DW + 3 * GAP)) / 2, GY = 500;
+const DW = 190, DH = 338, GAP = 4, GX = (1080 - (4 * DW + 3 * GAP)) / 2, GY = 500;
 const rect = (i: number) => ({ x: GX + (i % 4) * (DW + GAP), y: GY + Math.floor(i / 4) * (DH + GAP) });
 const DOOR_COL = [PINE, CREAM, NAVY, CREAM, CREAM, NAVY, PINE, CREAM, NAVY, PINE, CREAM, PINE];
 const ICONS: React.ReactNode[] = [
@@ -39,12 +39,12 @@ const ICONS: React.ReactNode[] = [
 // A drawer front like a boxed advent calendar: matte deep green card, embossed cream numeral,
 // a small caption under it and a half-moon thumb notch cut into the top edge.
 const GREEN = "#1E4034", GREEN_D = "#142E25", IVORY = "#EADFC4";
-const Door: React.FC<{ i: number }> = ({ i }) =>
-  <div style={{ position: "absolute", inset: 0, borderRadius: 3, background: `linear-gradient(155deg, #2a5546 0%, ${GREEN} 38%, ${GREEN_D} 100%)`, boxShadow: "inset 0 1px 0 rgba(255,255,255,.14), inset 0 -2px 3px rgba(0,0,0,.35), 0 3px 6px rgba(0,0,0,.45)", overflow: "hidden" }}>
+const Door: React.FC<{ i: number; shine?: number }> = ({ i, shine = 0 }) =>
+  <div style={{ position: "absolute", inset: 0, borderRadius: 3, background: `linear-gradient(155deg, #2a5546 0%, ${GREEN} 38%, ${GREEN_D} 100%)`, boxShadow: "inset 2px 2px 0 rgba(255,255,255,.16), inset -3px -4px 6px rgba(0,0,0,.45), 6px 8px 12px rgba(0,0,0,.55)", overflow: "hidden" }}>
     <div style={{ position: "absolute", inset: 0, backgroundImage: `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence baseFrequency='.9' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 0'/></filter><rect width='220' height='220' filter='url(%23n)'/></svg>")`, opacity: 0.16, mixBlendMode: "overlay" }} />
     <div style={{ position: "absolute", left: DW / 2 - 30, top: -30, width: 60, height: 60, borderRadius: 30, background: "#07110d", boxShadow: "inset 0 -5px 8px rgba(0,0,0,.9)" }} />
-    <div style={{ position: "absolute", left: 0, right: 0, top: 78, textAlign: "center", fontFamily: "DMSerif", fontSize: 128, lineHeight: 1, color: IVORY, textShadow: "0 -1px 0 rgba(0,0,0,.55), 0 1.500px 0 rgba(255,255,255,.22)" }}>{i + 1}</div>
-    <div style={{ position: "absolute", left: 0, right: 0, top: 214, textAlign: "center", fontFamily: "DMSerif", fontSize: 34, color: IVORY, opacity: 0.92, textShadow: "0 -1px 0 rgba(0,0,0,.5)" }}>December</div>
+    <div style={{ position: "absolute", left: 0, right: 0, top: 108, textAlign: "center", fontFamily: "DMSerif", fontSize: 92, lineHeight: 1, color: shine > 0.02 ? `rgb(${234 + 21 * shine},${223 - 3 * shine},${196 - 60 * shine})` : IVORY, textShadow: `0 -1px 0 rgba(0,0,0,.55), 0 1.500px 0 rgba(255,255,255,.22), 0 0 ${26 * shine}px rgba(255,214,120,${shine})` }}>{i + 1}</div>
+    <div style={{ position: "absolute", left: 0, right: 0, top: 206, textAlign: "center", fontFamily: "DMSerif", fontSize: 30, color: IVORY, opacity: 0.92, textShadow: "0 -1px 0 rgba(0,0,0,.5)" }}>December</div>
   </div>;
 
 // ---- the Seacoast night ----
@@ -80,21 +80,23 @@ const Lights: React.FC = () => { const f = useCurrentFrame(); const cols = [CRAN
   </svg>; };
 
 // ---- a real 3D calendar: a thick box in perspective, doors with an inside face, recessed compartments ----
-const BOX = { x: GX - 34, y: GY - 34, w: 4 * DW + 3 * GAP + 68, h: 3 * DH + 2 * GAP + 68, d: 70 };
+const BOX = { x: GX - 34, y: GY - 34, w: 4 * DW + 3 * GAP + 68, h: 3 * DH + 2 * GAP + 68, d: 150 };
 const Bokeh: React.FC = () => { const f = useCurrentFrame(); const cols = [GOLD, "#F2C879", CRAN, "#F7E3B0", "#3E9B74"];
   return <AbsoluteFill>{Array.from({ length: 34 }, (_, k) => { const r = 60 + rnd(k, 31) * 150; return <div key={k} style={{ position: "absolute", left: rnd(k, 32) * 1180 - 100, top: rnd(k, 33) * 1920 - 60, width: r, height: r, borderRadius: r, background: cols[k % cols.length], opacity: 0.1 + 0.12 * Math.abs(Math.sin(f / 30 + k)), filter: "blur(22px)" }} />; })}</AbsoluteFill>; };
-const INTRO = 118;
-const T = { build: 0, zoom: 50, open: 46, full: INTRO };
-export const adventDuration = (day: number) => { const c = DAYS[day - 1].clip; return INTRO + (c ? c.to - c.from : 90); };
+const INTRO = 186;
+const T = { build: 0, orb: 30, zin: 50, lift: 84, open: 98, zoom: 112, full: INTRO };
+export const adventDuration = (day: number) => { const c = DAYS[day - 1].clip; return Math.max(INTRO + 30, T.open + (c ? c.to - c.from : 120)); };
 export const Advent: React.FC<{ day: number }> = ({ day }) => {
   const f = useCurrentFrame(); const d = DAYS[day - 1], i = day - 1, r = rect(i); const cx = r.x + DW / 2, cy = r.y + DH / 2;
-  const K = 1080 / DW, S0 = 2.050;                          // a close-up from the start: about three drawers across
-  const drift = ease(f, 0, T.zoom + 10, Easing.bezier(0.3, 0, 0.3, 1)); const z = ease(f, T.zoom, T.full, Easing.bezier(0.6, 0, 0.15, 1));
-  const S = S0 + 0.250 * drift + (K - S0 - 0.250) * z; const c = 0.550 + 0.300 * drift + 0.150 * z;
-  const open = ease(f, T.open, T.open + 32, Easing.bezier(0.35, 0, 0.2, 1));
-  const ry = (-13 + 5 * drift) * (1 - z), rx = (5 - 2 * drift) * (1 - z);
-  const glow = ease(f, T.open, T.open + 18) * (1 - z);
-  const title = ease(f, 4, 16) * (1 - ease(f, T.zoom - 4, T.zoom + 10));
+  const K = 1080 / DW, S1 = 2.300;                          // wide on all twelve first, then in to about three drawers across
+  const drift = ease(f, T.zin, T.lift + 6, Easing.bezier(0.5, 0, 0.2, 1)); const z = ease(f, T.zoom, T.full, Easing.bezier(0.6, 0, 0.15, 1));
+  const pick = ease(f, T.orb + 16, T.orb + 24);            // the chosen door lights up when the spark lands
+  const S = 1 + (S1 - 1) * drift + (K - S1) * z; const c = 0.850 * drift + 0.150 * z;
+  const open = ease(f, T.open, T.open + 40, Easing.bezier(0.35, 0, 0.2, 1));
+  const lift = ease(f, T.lift, T.open, Easing.bezier(0.3, 0, 0.2, 1));
+  const sway = Math.sin(f / 26) * 1.200 * (1 - drift); const ry = (-21 + 15 * drift + sway) * (1 - z), rx = (7 - 5 * drift) * (1 - z);
+  const glow = ease(f, T.open, T.open + 24) * (1 - ease(z, 0.7, 1, Easing.linear));
+  const title = ease(f, 4, 16) * (1 - ease(f, T.zin, T.zin + 14));
   const lower = ease(f, T.full - 4, T.full + 10) * (1 - ease(f, T.full + 70, T.full + 84));
   return <AbsoluteFill style={{ background: "#0a0806", overflow: "hidden", fontFamily: "InterVar" }}>
     <style>{fonts}</style>
@@ -102,9 +104,10 @@ export const Advent: React.FC<{ day: number }> = ({ day }) => {
       <AbsoluteFill style={{ background: "radial-gradient(90% 60% at 50% 40%, #3a2a1c 0%, #140e09 70%)" }} />
       <AbsoluteFill style={{ perspective: 2200, perspectiveOrigin: `${cx}px ${cy}px` }}>
         <AbsoluteFill style={{ transformStyle: "preserve-3d", transformOrigin: `${cx}px ${cy}px`, transform: `rotateX(${rx}deg) rotateY(${ry}deg)` }}>
-          <div style={{ position: "absolute", left: BOX.x + BOX.w - BOX.d / 2, top: BOX.y, width: BOX.d, height: BOX.h, background: "#0e2019", transform: `translateZ(${-BOX.d / 2}px) rotateY(90deg)` }} />
+          <div style={{ position: "absolute", left: BOX.x + BOX.w - BOX.d / 2, top: BOX.y, width: BOX.d, height: BOX.h, background: "linear-gradient(90deg,#16352b,#0a1914)", transform: `translateZ(${-BOX.d / 2}px) rotateY(90deg)` }} />
+          <div style={{ position: "absolute", left: BOX.x + 40, top: BOX.y + BOX.h - 30, width: BOX.w, height: 120, borderRadius: "50%", background: "rgba(0,0,0,.85)", filter: "blur(40px)", transform: `translateZ(${-BOX.d}px)` }} />
           <div style={{ position: "absolute", left: BOX.x - BOX.d / 2, top: BOX.y, width: BOX.d, height: BOX.h, background: "#0e2019", transform: `translateZ(${-BOX.d / 2}px) rotateY(90deg)` }} />
-          <div style={{ position: "absolute", left: BOX.x, top: BOX.y, width: BOX.w, height: BOX.h, background: "#0b1712", boxShadow: "0 60px 120px rgba(0,0,0,.8)" }} />
+          <div style={{ position: "absolute", left: BOX.x, top: BOX.y, width: BOX.w, height: BOX.h, background: "#b8975a", boxShadow: "0 60px 120px rgba(0,0,0,.8)" }} />
           {DAYS.map((_, k) => { const rr = rect(k); const me = k === i;
             return <div key={k} style={{ position: "absolute", left: rr.x, top: rr.y, width: DW, height: DH, transformStyle: "preserve-3d" }}>
               <div style={{ position: "absolute", inset: 0, background: "#060d0a", boxShadow: "inset 10px 12px 22px rgba(0,0,0,.95)", overflow: "hidden" }}>
@@ -112,10 +115,14 @@ export const Advent: React.FC<{ day: number }> = ({ day }) => {
                 {me && !d.clip ? <div style={{ position: "absolute", inset: 0, background: "#3a2a1c", color: IVORY, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "DMSerif", fontSize: 28, textAlign: "center" }}>your video<br />here</div> : null}
                 {me ? <div style={{ position: "absolute", inset: 0, boxShadow: `inset 0 0 0 ${3 * (1 - z)}px #c9a45a, inset 8px 10px 20px rgba(0,0,0,${0.6 * (1 - z)})` }} /> : null}
               </div>
-              {me ? <div style={{ position: "absolute", inset: -26, background: "#ffd98a", opacity: glow * 0.5, filter: "blur(28px)", transform: "translateZ(1px)" }} /> : null}
-              <div style={{ position: "absolute", inset: 0, transformStyle: "preserve-3d", transformOrigin: "0% 50%", transform: `translateZ(2px) rotateY(${me ? -open * 122 : k < i ? -122 : 0}deg)` }}>
-                <div style={{ position: "absolute", inset: 0, backfaceVisibility: "hidden" }}><Door i={k} /></div>
-                <div style={{ position: "absolute", inset: 0, backfaceVisibility: "hidden", transform: "rotateY(180deg)", background: "linear-gradient(90deg,#b9a57e,#d8c7a2)" }} />
+              {me ? <div style={{ position: "absolute", inset: -30, background: "#ffd98a", opacity: Math.max(glow * 0.22, pick * 0.45 * (1 - glow)), filter: "blur(30px)", transform: "translateZ(1px)" }} /> : null}
+              {me ? <div style={{ position: "absolute", inset: -5, boxShadow: `inset 0 0 0 5px rgba(255,226,160,${glow}), 0 0 18px rgba(255,214,130,${glow})`, transform: "translateZ(1.500px)", pointerEvents: "none" }} /> : null}
+              {me ? Array.from({ length: 26 }, (_, n) => { const t = Math.max(0, f - T.open - n * 1.200); const life = Math.min(1, t / 46); const a = rnd(n, 41) * Math.PI * 2, dist = 30 + life * (90 + rnd(n, 42) * 170), sz = 3 + rnd(n, 43) * 5;
+                return <div key={n} style={{ position: "absolute", left: DW / 2 + Math.cos(a) * dist * 0.8, top: DH / 2 + Math.sin(a) * dist - life * 30, width: sz, height: sz, borderRadius: sz, background: "#ffe6a8", boxShadow: "0 0 8px #ffd27a", opacity: (t > 0 ? 1 : 0) * (1 - life) * (1 - z), transform: "translateZ(30px)" }} />; }) : null}
+              <div style={{ position: "absolute", inset: 0, transformStyle: "preserve-3d", transformOrigin: "0% 50%", transform: `translateZ(${(me ? lift * 30 : 0) + 4 + rnd(k, 61) * 9}px) rotateY(${me ? -open * 118 : 0}deg)`, boxShadow: me ? `${10 * lift}px ${14 * lift}px ${30 * lift}px rgba(0,0,0,${0.6 * lift})` : "none" }}>
+                <div style={{ position: "absolute", inset: 0, backfaceVisibility: "hidden" }}><Door i={k} shine={Math.max(Math.max(0, 1 - Math.abs(f - (10 + ((k % 4) + Math.floor(k / 4)) * 3.500)) / 7), me ? pick * (1 - open) : 0)} /></div>
+                <div style={{ position: "absolute", inset: 0, backfaceVisibility: "hidden", transform: "translateZ(-10px) rotateY(180deg)", background: "linear-gradient(90deg,#b9a57e,#d8c7a2)" }} />
+                <div style={{ position: "absolute", left: DW - 5, top: 0, width: 10, height: DH, background: "#cdbb95", transform: "translateZ(-5px) rotateY(90deg)" }} />
               </div>
             </div>; })}
           {/* studio light across the face */}
@@ -125,6 +132,11 @@ export const Advent: React.FC<{ day: number }> = ({ day }) => {
     </AbsoluteFill>
     <AbsoluteFill style={{ background: "radial-gradient(75% 60% at 50% 48%, transparent 40%, rgba(0,0,0,.6) 100%)", opacity: 1 - z }} />
     <Snow n={34} o={0.55 * (1 - z)} />
+    {Array.from({ length: 46 }, (_, n) => { const tw = 0.5 + 0.5 * Math.sin(f / 5 + n * 2.300); const sz = 3 + rnd(n, 51) * 6;
+      return <div key={n} style={{ position: "absolute", left: 90 + rnd(n, 52) * 900 + Math.sin(f / 30 + n) * 16, top: 420 + rnd(n, 53) * 1240 - f * (0.300 + rnd(n, 54) * 0.500), width: sz, height: sz, borderRadius: sz, background: "#ffe6a8", boxShadow: "0 0 10px #ffd27a", opacity: tw * 0.8 * ease(f, 2, 14) * (1 - drift) }} />; })}
+    <div style={{ position: "absolute", left: -300 + ease(f, 6, 40, Easing.inOut(Easing.ease)) * 1500, top: 380, width: 260, height: 1300, transform: "skewX(-18deg)", background: "linear-gradient(90deg, transparent, rgba(255,232,170,.20), transparent)", opacity: 1 - drift, mixBlendMode: "screen" }} />
+    {Array.from({ length: 12 }, (_, n) => { const t = ease(f - n * 1.300, T.orb, T.orb + 18, Easing.bezier(0.4, 0, 0.2, 1)); const x = 540 + (cx - 540) * t + Math.sin(t * Math.PI) * 190, y = 330 + (cy - 330) * t - Math.sin(t * Math.PI) * 60; const sz = Math.max(4, 26 - n * 2);
+      return <div key={n} style={{ position: "absolute", left: x - sz / 2, top: y - sz / 2, width: sz, height: sz, borderRadius: sz, background: "#fff3cf", boxShadow: `0 0 ${sz}px ${sz / 3}px #ffd27a`, opacity: (f >= T.orb + n * 1.300 ? 1 : 0) * (1 - ease(f, T.orb + 20, T.orb + 30)) * (1 - n / 14) }} />; })}
     <div style={{ position: "absolute", left: 0, right: 0, top: 170, textAlign: "center", color: IVORY, opacity: title, textShadow: "0 4px 26px rgba(0,0,0,.9), 0 0 60px rgba(0,0,0,.8)" }}>
       <div style={{ fontFamily: "Caveat", fontWeight: 600, fontSize: 66, color: "#E3B34B", transform: "rotate(-3deg)" }}>Seacoast NH</div>
       <div style={{ fontFamily: "DMSerif", fontSize: 112, lineHeight: 0.98 }}>12 Days of<br />Small Business</div>

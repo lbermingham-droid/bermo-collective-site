@@ -25,7 +25,7 @@ const boxAt = (n: number) => { const acc = [0, 0, 0, 0]; let c = 0; for(let k = 
   const [x0, y0, x1, y1] = acc.map(v => v / c); return { x: x0 * KS - XO2, y: y0 * KS, w: (x1 - x0) * KS, h: (y1 - y0) * KS }; };
 const pad4 = (n: number) => String(n).padStart(4, "0");
 const OPEN = Math.ceil(FIRST / (RATE * 24 / 30));                // our frame when the wall first shows: the business video starts
-const ZOOM = 16, DONE = CLIP + ZOOM;                             // the last push so the wall fills the frame exactly
+const ZOOM = 22, DONE = CLIP + ZOOM;                             // the last push so the wall fills the frame exactly
 export const adventAIDuration = (day: number) => { const c = DAYS[day - 1].clip; return DONE + 90; };   // sample length; a real business video sets this
 
 export const AdventAI: React.FC<{ day: number }> = ({ day }) => {

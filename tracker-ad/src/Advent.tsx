@@ -27,25 +27,25 @@ export const DAYS: Day[] = [
 ];
 
 // ---- layout: 4 x 3 doors, each 9:16 so the video inside matches the frame exactly ----
-const DW = 196, DH = 348, GAP = 24, GX = (1080 - (4 * DW + 3 * GAP)) / 2, GY = 424;
+const DW = 190, DH = 338, GAP = 9, GX = (1080 - (4 * DW + 3 * GAP)) / 2, GY = 500;
 const rect = (i: number) => ({ x: GX + (i % 4) * (DW + GAP), y: GY + Math.floor(i / 4) * (DH + GAP) });
-const DOOR_COL = [CRAN, PINE, CREAM, NAVY, PINE, CREAM, CRAN, NAVY, CREAM, CRAN, NAVY, PINE];
+const DOOR_COL = [PINE, CREAM, NAVY, CREAM, CREAM, NAVY, PINE, CREAM, NAVY, PINE, CREAM, PINE];
 const ICONS: React.ReactNode[] = [
   <path d="M12 2l2.6 6.2 6.7.5-5.1 4.4 1.6 6.6L12 16.200 6.200 19.700l1.600-6.600L2.700 8.700l6.700-.5z" />,                                   // star
   <path d="M12 2l5 7h-3l4 6h-3l4 6H5l4-6H6l4-6H7zM11 21h2v2h-2z" />,                                                                   // tree
   <><circle cx="12" cy="5" r="2.200" fill="none" strokeWidth="1.800" stroke="currentColor" /><path d="M12 7v14M5 13c0 5 3.500 8 7 8s7-3 7-8M8 11h8" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" /></>,   // anchor
   <path d="M12 2v20M3.300 7l17.400 10M20.700 7L3.300 17M12 5l-2-2M12 5l2-2M12 19l-2 2M12 19l2 2" fill="none" stroke="currentColor" strokeWidth="1.700" strokeLinecap="round" />,   // snowflake
 ];
-const Door: React.FC<{ i: number; open: number; shake: number; done: boolean }> = ({ i, open, shake, done }) => {
-  const c = DOOR_COL[i], ink = c === CREAM ? CRAN : CREAM;
-  return <div style={{ position: "absolute", inset: 0, transformOrigin: "0% 50%", transform: `rotateY(${-open * 112}deg) rotateZ(${shake}deg)`, backfaceVisibility: "hidden", borderRadius: 14, background: c,
-    boxShadow: `inset 0 0 0 5px ${ink === CREAM ? "rgba(246,235,214,.9)" : CRAN}, inset 0 0 0 9px ${c}, inset 0 0 0 11px ${GOLD}, 0 10px 22px rgba(0,0,0,.4)`, opacity: done ? 0.55 : 1 }}>
-    <div style={{ position: "absolute", left: 0, right: 0, top: 46, textAlign: "center", fontFamily: "DMSerif", fontSize: 138, lineHeight: 1, color: ink }}>{i + 1}</div>
-    <svg viewBox="0 0 24 24" width={58} height={58} style={{ position: "absolute", left: (DW - 58) / 2, bottom: 62, color: GOLD, fill: GOLD }}>{ICONS[i % ICONS.length]}</svg>
-    <div style={{ position: "absolute", right: 14, top: DH / 2 - 9, width: 18, height: 18, borderRadius: 9, background: GOLD, boxShadow: "0 2px 4px rgba(0,0,0,.4)" }} />
-    {done ? <div style={{ position: "absolute", left: 0, right: 0, bottom: 20, textAlign: "center", fontFamily: "InterVar", fontWeight: 800, fontSize: 17, letterSpacing: 3, color: ink }}>OPENED</div> : null}
+// A drawer front like a boxed advent calendar: matte deep green card, embossed cream numeral,
+// a small caption under it and a half-moon thumb notch cut into the top edge.
+const GREEN = "#1E4034", GREEN_D = "#142E25", IVORY = "#EADFC4";
+const Door: React.FC<{ i: number }> = ({ i }) =>
+  <div style={{ position: "absolute", inset: 0, borderRadius: 3, background: `linear-gradient(155deg, #2a5546 0%, ${GREEN} 38%, ${GREEN_D} 100%)`, boxShadow: "inset 0 1px 0 rgba(255,255,255,.14), inset 0 -2px 3px rgba(0,0,0,.35), 0 3px 6px rgba(0,0,0,.45)", overflow: "hidden" }}>
+    <div style={{ position: "absolute", inset: 0, backgroundImage: `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence baseFrequency='.9' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 0'/></filter><rect width='220' height='220' filter='url(%23n)'/></svg>")`, opacity: 0.16, mixBlendMode: "overlay" }} />
+    <div style={{ position: "absolute", left: DW / 2 - 30, top: -30, width: 60, height: 60, borderRadius: 30, background: "#07110d", boxShadow: "inset 0 -5px 8px rgba(0,0,0,.9)" }} />
+    <div style={{ position: "absolute", left: 0, right: 0, top: 78, textAlign: "center", fontFamily: "DMSerif", fontSize: 128, lineHeight: 1, color: IVORY, textShadow: "0 -1px 0 rgba(0,0,0,.55), 0 1.500px 0 rgba(255,255,255,.22)" }}>{i + 1}</div>
+    <div style={{ position: "absolute", left: 0, right: 0, top: 214, textAlign: "center", fontFamily: "DMSerif", fontSize: 34, color: IVORY, opacity: 0.92, textShadow: "0 -1px 0 rgba(0,0,0,.5)" }}>December</div>
   </div>;
-};
 
 // ---- the Seacoast night ----
 const Snow: React.FC<{ n?: number; o?: number }> = ({ n = 90, o = 1 }) => { const f = useCurrentFrame();
@@ -79,41 +79,61 @@ const Lights: React.FC = () => { const f = useCurrentFrame(); const cols = [CRAN
       return <g key={i}><circle cx={x} cy={y + 16} r={11} fill={cols[i % 4]} opacity={on} /><circle cx={x} cy={y + 16} r={22} fill={cols[i % 4]} opacity={on * 0.18} /></g>; })}
   </svg>; };
 
-const INTRO = 104;                                 // frames before the video is full screen
-const T = { build: 4, shake: 34, zoom: 52, open: 60, full: INTRO };
-export const adventDuration = (day: number) => { const c = DAYS[day - 1].clip; return INTRO - T.open + (c ? c.to - c.from : 90) + T.open; };
+// ---- a real 3D calendar: a thick box in perspective, doors with an inside face, recessed compartments ----
+const BOX = { x: GX - 34, y: GY - 34, w: 4 * DW + 3 * GAP + 68, h: 3 * DH + 2 * GAP + 68, d: 70 };
+const Bokeh: React.FC = () => { const f = useCurrentFrame(); const cols = [GOLD, "#F2C879", CRAN, "#F7E3B0", "#3E9B74"];
+  return <AbsoluteFill>{Array.from({ length: 34 }, (_, k) => { const r = 60 + rnd(k, 31) * 150; return <div key={k} style={{ position: "absolute", left: rnd(k, 32) * 1180 - 100, top: rnd(k, 33) * 1920 - 60, width: r, height: r, borderRadius: r, background: cols[k % cols.length], opacity: 0.1 + 0.12 * Math.abs(Math.sin(f / 30 + k)), filter: "blur(22px)" }} />; })}</AbsoluteFill>; };
+const INTRO = 118;
+const T = { build: 0, zoom: 50, open: 46, full: INTRO };
+export const adventDuration = (day: number) => { const c = DAYS[day - 1].clip; return INTRO + (c ? c.to - c.from : 90); };
 export const Advent: React.FC<{ day: number }> = ({ day }) => {
   const f = useCurrentFrame(); const d = DAYS[day - 1], i = day - 1, r = rect(i); const cx = r.x + DW / 2, cy = r.y + DH / 2;
-  const z = ease(f, T.zoom, T.full, Easing.bezier(0.6, 0, 0.15, 1)); const K = 1080 / DW;
-  const open = ease(f, T.open, T.open + 24, Easing.bezier(0.4, 0, 0.2, 1));
-  const shake = f >= T.shake && f < T.open ? Math.sin((f - T.shake) * 1.500) * 3.200 * (1 - ease(f, T.open - 8, T.open)) : 0;
-  const glow = ease(f, T.shake - 6, T.shake + 6) * (1 - ease(f, T.open + 10, T.full));
+  const K = 1080 / DW, S0 = 2.050;                          // a close-up from the start: about three drawers across
+  const drift = ease(f, 0, T.zoom + 10, Easing.bezier(0.3, 0, 0.3, 1)); const z = ease(f, T.zoom, T.full, Easing.bezier(0.6, 0, 0.15, 1));
+  const S = S0 + 0.250 * drift + (K - S0 - 0.250) * z; const c = 0.550 + 0.300 * drift + 0.150 * z;
+  const open = ease(f, T.open, T.open + 32, Easing.bezier(0.35, 0, 0.2, 1));
+  const ry = (-13 + 5 * drift) * (1 - z), rx = (5 - 2 * drift) * (1 - z);
+  const glow = ease(f, T.open, T.open + 18) * (1 - z);
+  const title = ease(f, 4, 16) * (1 - ease(f, T.zoom - 4, T.zoom + 10));
   const lower = ease(f, T.full - 4, T.full + 10) * (1 - ease(f, T.full + 70, T.full + 84));
-  return <AbsoluteFill style={{ background: DEEP, overflow: "hidden", fontFamily: "InterVar" }}>
+  return <AbsoluteFill style={{ background: "#0a0806", overflow: "hidden", fontFamily: "InterVar" }}>
     <style>{fonts}</style>
-    <AbsoluteFill style={{ transformOrigin: `${cx}px ${cy}px`, transform: `translate(${(540 - cx) * z}px, ${(960 - cy) * z}px) scale(${1 + (K - 1) * z})` }}>
-      <AbsoluteFill style={{ background: `linear-gradient(180deg, ${DEEP} 0%, ${NAVY} 55%, #1B3A55 100%)` }} />
-      {Array.from({ length: 40 }, (_, k) => <div key={k} style={{ position: "absolute", left: rnd(k, 21) * 1080, top: rnd(k, 22) * 900, width: 4, height: 4, borderRadius: 2, background: CREAM, opacity: 0.25 + 0.5 * Math.abs(Math.sin(f / 18 + k)) }} />)}
-      <Harbor /><Lights />
-      <div style={{ position: "absolute", left: 0, right: 0, top: 118, textAlign: "center", color: CREAM, opacity: ease(f, 0, 10) }}>
-        <div style={{ fontFamily: "Caveat", fontWeight: 600, fontSize: 64, color: GOLD, transform: "rotate(-3deg)" }}>Seacoast NH</div>
-        <div style={{ fontFamily: "DMSerif", fontSize: 108, lineHeight: 0.98, marginTop: 2 }}>12 Days of<br />Small Business</div>
-      </div>
-      {DAYS.map((_, k) => { const rr = rect(k); const s = spring({ frame: f - T.build - k * 2, fps: ADVENT_FPS, config: { damping: 13, stiffness: 190, mass: 0.7 } }); const me = k === i;
-        return <div key={k} style={{ position: "absolute", left: rr.x, top: rr.y, width: DW, height: DH, perspective: 900, transform: `translateY(${(1 - s) * 80}px) scale(${0.8 + 0.2 * s})`, opacity: Math.min(1, s * 1.600), zIndex: me ? 5 : 1 }}>
-          {me ? <div style={{ position: "absolute", inset: -14, borderRadius: 24, background: GOLD, opacity: glow * (0.55 + 0.25 * Math.sin(f / 3)), filter: "blur(16px)" }} /> : null}
-          {me ? <div style={{ position: "absolute", inset: 0, borderRadius: 14, overflow: "hidden", background: "#000" }}>
-            {d.clip ? <Sequence from={T.open} layout="none"><OffthreadVideo src={staticFile(d.clip.file)} muted startFrom={d.clip.from} endAt={d.clip.to} style={{ width: "100%", height: "100%", objectFit: "cover" }} /></Sequence>
-              : <div style={{ position: "absolute", inset: 0, background: PINE, color: CREAM, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "DMSerif", fontSize: 30, textAlign: "center" }}>your video<br />here</div>}
-          </div> : null}
-          <Door i={k} open={me ? open : 0} shake={me ? shake : 0} done={k < i} />
-        </div>; })}
-      <Snow />
+    <AbsoluteFill style={{ transformOrigin: `${cx}px ${cy}px`, transform: `translate(${(540 - cx) * c}px, ${(960 - cy) * c}px) scale(${S})` }}>
+      <AbsoluteFill style={{ background: "radial-gradient(90% 60% at 50% 40%, #3a2a1c 0%, #140e09 70%)" }} />
+      <AbsoluteFill style={{ perspective: 2200, perspectiveOrigin: `${cx}px ${cy}px` }}>
+        <AbsoluteFill style={{ transformStyle: "preserve-3d", transformOrigin: `${cx}px ${cy}px`, transform: `rotateX(${rx}deg) rotateY(${ry}deg)` }}>
+          <div style={{ position: "absolute", left: BOX.x + BOX.w - BOX.d / 2, top: BOX.y, width: BOX.d, height: BOX.h, background: "#0e2019", transform: `translateZ(${-BOX.d / 2}px) rotateY(90deg)` }} />
+          <div style={{ position: "absolute", left: BOX.x - BOX.d / 2, top: BOX.y, width: BOX.d, height: BOX.h, background: "#0e2019", transform: `translateZ(${-BOX.d / 2}px) rotateY(90deg)` }} />
+          <div style={{ position: "absolute", left: BOX.x, top: BOX.y, width: BOX.w, height: BOX.h, background: "#0b1712", boxShadow: "0 60px 120px rgba(0,0,0,.8)" }} />
+          {DAYS.map((_, k) => { const rr = rect(k); const me = k === i;
+            return <div key={k} style={{ position: "absolute", left: rr.x, top: rr.y, width: DW, height: DH, transformStyle: "preserve-3d" }}>
+              <div style={{ position: "absolute", inset: 0, background: "#060d0a", boxShadow: "inset 10px 12px 22px rgba(0,0,0,.95)", overflow: "hidden" }}>
+                {me && d.clip ? <Sequence from={T.open} layout="none"><div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1080 * DH / DW, transform: `scale(${DW / 1080})`, transformOrigin: "0 0", willChange: "transform" }}><OffthreadVideo src={staticFile(d.clip.file)} muted startFrom={d.clip.from} endAt={d.clip.to} style={{ width: "100%", height: "100%", objectFit: "cover" }} /></div></Sequence> : null}
+                {me && !d.clip ? <div style={{ position: "absolute", inset: 0, background: "#3a2a1c", color: IVORY, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "DMSerif", fontSize: 28, textAlign: "center" }}>your video<br />here</div> : null}
+                {me ? <div style={{ position: "absolute", inset: 0, boxShadow: `inset 0 0 0 ${3 * (1 - z)}px #c9a45a, inset 8px 10px 20px rgba(0,0,0,${0.6 * (1 - z)})` }} /> : null}
+              </div>
+              {me ? <div style={{ position: "absolute", inset: -26, background: "#ffd98a", opacity: glow * 0.5, filter: "blur(28px)", transform: "translateZ(1px)" }} /> : null}
+              <div style={{ position: "absolute", inset: 0, transformStyle: "preserve-3d", transformOrigin: "0% 50%", transform: `translateZ(2px) rotateY(${me ? -open * 122 : k < i ? -122 : 0}deg)` }}>
+                <div style={{ position: "absolute", inset: 0, backfaceVisibility: "hidden" }}><Door i={k} /></div>
+                <div style={{ position: "absolute", inset: 0, backfaceVisibility: "hidden", transform: "rotateY(180deg)", background: "linear-gradient(90deg,#b9a57e,#d8c7a2)" }} />
+              </div>
+            </div>; })}
+          {/* studio light across the face */}
+          <div style={{ position: "absolute", left: BOX.x, top: BOX.y, width: BOX.w, height: BOX.h, transform: "translateZ(4px)", background: "linear-gradient(115deg, rgba(255,226,170,.16) 0%, transparent 38%, transparent 62%, rgba(0,0,0,.34) 100%)", pointerEvents: "none" }} />
+        </AbsoluteFill>
+      </AbsoluteFill>
     </AbsoluteFill>
-    {d.clip && f >= T.full ? <Sequence from={T.open} layout="none"><OffthreadVideo src={staticFile(d.clip.file)} muted startFrom={d.clip.from} endAt={d.clip.to} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /></Sequence> : null}
-    <Snow n={26} o={z * 0.9 * (1 - ease(f, T.full + 20, T.full + 50))} />
-    <div style={{ position: "absolute", left: 60, right: 60, bottom: 250, opacity: lower, transform: `translateY(${(1 - lower) * 40}px)`, color: CREAM, textShadow: "0 3px 18px rgba(0,0,0,.7)" }}>
-      <div style={{ display: "inline-block", background: CRAN, borderRadius: 12, padding: "8px 20px", fontWeight: 800, fontSize: 30, letterSpacing: 4 }}>DAY {day} OF 12</div>
+    <AbsoluteFill style={{ background: "radial-gradient(75% 60% at 50% 48%, transparent 40%, rgba(0,0,0,.6) 100%)", opacity: 1 - z }} />
+    <Snow n={34} o={0.55 * (1 - z)} />
+    <div style={{ position: "absolute", left: 0, right: 0, top: 170, textAlign: "center", color: IVORY, opacity: title, textShadow: "0 4px 26px rgba(0,0,0,.9), 0 0 60px rgba(0,0,0,.8)" }}>
+      <div style={{ fontFamily: "Caveat", fontWeight: 600, fontSize: 66, color: "#E3B34B", transform: "rotate(-3deg)" }}>Seacoast NH</div>
+      <div style={{ fontFamily: "DMSerif", fontSize: 112, lineHeight: 0.98 }}>12 Days of<br />Small Business</div>
+    </div>
+    {/* a sharp flat copy of the video takes over inside the opening as the camera pushes in (the 3D copy goes soft when enlarged) */}
+    {d.clip && z > 0.2 ? <div style={{ position: "absolute", left: cx + (540 - cx) * c - DW * S / 2, top: cy + (960 - cy) * c - DH * S / 2, width: DW * S, height: DH * S, overflow: "hidden", opacity: ease(z, 0.2, 0.42, Easing.linear) }}>
+      <Sequence from={T.open} layout="none"><OffthreadVideo src={staticFile(d.clip.file)} muted startFrom={d.clip.from} endAt={d.clip.to} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /></Sequence></div> : null}
+    <div style={{ position: "absolute", left: 60, right: 60, bottom: 250, opacity: lower, transform: `translateY(${(1 - lower) * 40}px)`, color: IVORY, textShadow: "0 3px 18px rgba(0,0,0,.7)" }}>
+      <div style={{ display: "inline-block", background: GREEN, borderRadius: 8, padding: "8px 20px", fontWeight: 800, fontSize: 30, letterSpacing: 4 }}>DAY {day} OF 12</div>
       <div style={{ fontFamily: "DMSerif", fontSize: d.name.length > 16 ? 86 : 112, lineHeight: 1, marginTop: 14 }}>{d.name}</div>
       {d.town ? <div style={{ fontWeight: 700, fontSize: 36, letterSpacing: 3, marginTop: 10, textTransform: "uppercase" }}>{d.town}</div> : null}
     </div>

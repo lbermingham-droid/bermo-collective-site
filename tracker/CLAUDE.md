@@ -25,7 +25,7 @@ node tracker/tests/smoke.js        # expect 49/49, 0 page errors
 node tracker/tests/week.js         # expect 10/10
 node tracker/tests/gpt-core.mjs    # expect 27/27
 
-# 4. push to BOTH branches (the preview builds from the second one)
+# 4. push the work branch, then copy it to the deploy branch (see §0b)
 git push -u origin claude/fix-links-quick-log-4saeO
 git push origin claude/fix-links-quick-log-4saeO:claude/nutrition-fitness-tracker-iS7XZ
 ```
@@ -36,6 +36,54 @@ git push origin claude/fix-links-quick-log-4saeO:claude/nutrition-fitness-tracke
 - Playwright + Chromium are preinstalled in the cloud container
   (`executablePath: "/opt/pw-browsers/chromium"`). Do not run
   `npx playwright install`. On a Mac, install Playwright normally.
+
+---
+
+## 0b. Where this lives — read before you push or deploy
+
+| Thing | Value |
+|---|---|
+| Repo | `lbermingham-droid/bermo-collective-site` — **PUBLIC**. It is her marketing-site repo; the app is the `tracker/` folder inside it. |
+| Default branch | `main` = the OLD live site (bermoco.com). **Never push or merge tracker work to `main`.** |
+| Source of truth | `claude/fix-links-quick-log-4saeO` — work here. |
+| Deploy branch | `claude/nutrition-fitness-tracker-iS7XZ` — the head of **draft PR #1** (base `main`). Netlify builds the preview from it. It only ever receives a fast-forward copy of the source-of-truth branch. Never commit to it directly. **Never merge PR #1.** |
+| Netlify project | `quiet-youtiao-0e2544`. **This is the same Netlify project as her website**, because the app lives in the website's repo. The app is only reachable at the PR preview: `deploy-preview-1--quiet-youtiao-0e2544.netlify.app/tracker/`. |
+| Her site redesign | Lives in a DIFFERENT folder/repo and is published to this same Netlify project as the alias `bermo-site--quiet-youtiao-0e2544.netlify.app` (a manual deploy; there is no `bermo-site` branch here). Her rule: nothing goes live until the whole redesign is done. |
+| Supabase | Project to be named `bermo-tracker` (not created yet). Her CRM is a different project in the same account. |
+| Local path | Not known from the cloud session. Record it here and in `Desktop/CLAUDE.md` once cloned. |
+
+**Deploy safety**
+- Deploys happen by `git push` only. **Never run `netlify deploy` (with or
+  without `--prod`) from this repo.** A manual deploy from the wrong folder
+  could overwrite the live site or the redesign draft.
+- A tracker push cannot change production or the `bermo-site` alias: it
+  only rebuilds the PR preview. Production changes only if something is
+  merged to `main`.
+- The preview deploy serves the whole old site plus `/tracker/`. That is
+  expected.
+- **Recommended, not done (her decision):** move the app to its own repo
+  and its own Netlify project, so app work and website work cannot touch
+  each other. Needs: new repo, new Netlify project, `GPT_API_TOKEN` and
+  the Anthropic key re-added there, the ChatGPT action URL updated, and
+  her phone's home-screen app re-added (new address = empty storage, so
+  export first).
+
+**Supabase safety — check before ANY migration or SQL**
+1. The project name shown is `bermo-tracker`.
+2. The project URL/ref matches the one recorded in this file (add it when
+   she sends it). If it does not match, stop.
+3. The database has no CRM tables. If you see tables you did not create,
+   stop and ask.
+4. Never use the `service_role` key; never run SQL against any other
+   project in her account.
+
+**Public repo — what must never be committed**
+Keys or tokens; her footage and photos (`tracker-ad/public/clips/`,
+mattes); real gym members' names or the gym's paper sheets; client data.
+History was scanned on Dec 4, 2026 (314 commits): no keys, tokens, env
+files or footage found. The rendered website clips in `tracker-ad/site/`
+are committed on purpose (made-up data). A real gym is named once in
+`tracker/docs/HISTORY.md`; nothing else identifies a client.
 
 ---
 

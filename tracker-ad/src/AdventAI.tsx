@@ -1,6 +1,7 @@
 import React from "react";
-import { AbsoluteFill, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame, Easing } from "remotion";
+import { AbsoluteFill, Img, Loop, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame, Easing } from "remotion";
 import { DAYS } from "./Advent";
+import KEY from "./advent-key.json";
 
 // The finished advent intro: the AI-generated calendar clip (public/clips/advent-ai.mp4,
 // made in Canva, gitignored), sped up, with the series title over the opening, then the
@@ -13,20 +14,40 @@ const fonts = `@font-face{font-family:DMSerif;src:url(${staticFile("fonts/dmseri
 @font-face{font-family:Caveat;font-weight:600;src:url(${staticFile("fonts/caveat-600.woff2")}) format("woff2")}
 @font-face{font-family:InterVar;font-weight:100 900;src:url(${staticFile("fonts/inter-var.woff2")}) format("woff2")}`;
 const ease = (f: number, a: number, b: number, e = Easing.bezier(0.3, 0, 0.2, 1)) => interpolate(f, [a, b], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: e });
-const XF = 14;                                            // the business video dissolves in over the end of the calendar clip
-export const adventAIDuration = (day: number) => { const c = DAYS[day - 1].clip; return CLIP - XF + (c ? c.to - c.from : 150); };
+// The calendar clip was generated with a flat magenta back wall inside the opened compartment.
+// scripts: every frame is keyed (public/mattes/advent/NNNN.webp, the wall transparent) and the wall's
+// box per source frame is in advent-key.json. The business video sits BEHIND the keyed frame, sized to
+// the wall, so the door and the compartment's lit inner walls stay in front of it and the camera
+// travels into it.
+const SRC_LAST = 242, FIRST = (KEY as any).first as number, BOX = (KEY as any).box as Record<string, number[]>;
+const KS = 1920 / 1344, XO2 = (768 * KS - 1080) / 2;            // source 768 x 1344 shown "cover" in 1080 x 1920
+const boxAt = (n: number) => { const acc = [0, 0, 0, 0]; let c = 0; for(let k = n - 2; k <= n + 2; k++){ const b = BOX[String(Math.max(FIRST, Math.min(SRC_LAST, k)))]; if(b){ b.forEach((v, j) => { acc[j] += v; }); c++; } }
+  const [x0, y0, x1, y1] = acc.map(v => v / c); return { x: x0 * KS - XO2, y: y0 * KS, w: (x1 - x0) * KS, h: (y1 - y0) * KS }; };
+const pad4 = (n: number) => String(n).padStart(4, "0");
+const OPEN = Math.ceil(FIRST / (RATE * 24 / 30));                // our frame when the wall first shows: the business video starts
+const ZOOM = 16, DONE = CLIP + ZOOM;                             // the last push so the wall fills the frame exactly
+export const adventAIDuration = (day: number) => { const c = DAYS[day - 1].clip; return DONE + 90; };   // sample length; a real business video sets this
 
 export const AdventAI: React.FC<{ day: number }> = ({ day }) => {
-  const f = useCurrentFrame(); const d = DAYS[day - 1]; const START = CLIP - XF;
-  const title = ease(f, 6, 20) * (1 - ease(f, 62, 78));
-  const fade = ease(f, START, CLIP, Easing.inOut(Easing.ease));                 // calendar -> business video, no flash
-  const glow = ease(f, START, START + 8) * (1 - ease(f, START + 8, START + 40, Easing.out(Easing.quad))) * 0.32;   // a slight warm glow at first
-  const lower = ease(f, CLIP + 6, CLIP + 20) * (1 - ease(f, CLIP + 84, CLIP + 98));
+  const f = useCurrentFrame(); const d = DAYS[day - 1];
+  const src = Math.min(SRC_LAST, Math.floor(f * RATE * 24 / 30)); const b = boxAt(src);
+  const title = ease(f, 6, 20) * (1 - ease(f, 56, 70));
+  // the video is a 9:16 scene seen through the wall: centred on it and always large enough to cover it
+  const vw = Math.max(b.w, b.h * 9 / 16) * 1.02, vh = vw * 16 / 9; const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  const z = ease(f, CLIP - 1, DONE, Easing.bezier(0.4, 0, 0.2, 1)); const S = 1 + (1080 / vw - 1) * z;
+  const glow = (1 - ease(f, OPEN, OPEN + 44, Easing.linear)) * 0.6;          // a slight golden glow at first
+  const lower = ease(f, DONE, DONE + 14) * (1 - ease(f, DONE + 84, DONE + 98));
+  const vid = d.clip ? <Sequence from={OPEN} layout="none"><Loop durationInFrames={d.clip.to - d.clip.from}><OffthreadVideo src={staticFile(d.clip.file)} muted startFrom={d.clip.from} endAt={d.clip.to} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /></Loop></Sequence> : <div style={{ position: "absolute", inset: 0, background: "#3a2a1c" }} />;
   return <AbsoluteFill style={{ background: "#000", fontFamily: "InterVar" }}>
     <style>{fonts}</style>
-    {f < CLIP ? <OffthreadVideo src={staticFile("clips/advent-ai.mp4")} muted playbackRate={RATE} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : null}
-    {d.clip ? <Sequence from={START} layout="none"><AbsoluteFill style={{ opacity: fade }}><OffthreadVideo src={staticFile(d.clip.file)} muted startFrom={d.clip.from} endAt={d.clip.to} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /></AbsoluteFill></Sequence> : null}
-    <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 46%, rgba(255,236,180,1) 0%, rgba(255,214,130,.6) 55%, rgba(240,180,80,.2) 100%)", opacity: glow, mixBlendMode: "screen" }} />
+    {f < DONE ? <AbsoluteFill style={{ transformOrigin: `${cx}px ${cy}px`, transform: `translate(${(540 - cx) * z}px, ${(960 - cy) * z}px) scale(${S})` }}>
+      {f >= OPEN ? <div style={{ position: "absolute", left: cx - vw / 2, top: cy - vh / 2, width: vw, height: vh, overflow: "hidden" }}>
+        {vid}
+        <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 50%, #fff3c9 0%, #ffd98a 65%, #e2a94a 100%)", opacity: glow }} />
+        <AbsoluteFill style={{ boxShadow: `inset 0 0 ${vw * 0.16}px rgba(40,20,0,${0.5 * (1 - z)})` }} />
+      </div> : null}
+      <Img src={staticFile(`mattes/advent/${pad4(src)}.webp`)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 1 - ease(z, 0.55, 1, Easing.linear) }} />
+    </AbsoluteFill> : vid}
     <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,.62) 0%, transparent 34%)", opacity: title }} />
     <div style={{ position: "absolute", left: 0, right: 0, top: 150, textAlign: "center", color: IVORY, opacity: title, transform: `translateY(${(1 - title) * 20}px)`, textShadow: "0 4px 26px rgba(0,0,0,.85)" }}>
       <div style={{ fontFamily: "Caveat", fontWeight: 600, fontSize: 70, color: GOLD, transform: "rotate(-3deg)" }}>Seacoast NH</div>

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>12 Days of Small Business</title>
+<style>
+:root{ --ivory:#F6EBD6; --gold:#E3B34B; --green:#1E4034; --bg:#0b0806; }
+*{ box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+html,body{ height:100%; background:var(--bg); overflow:hidden; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif; color:var(--ivory); }
+/* the stage is the calendar photo's own pixel grid (768 x 1344), scaled to cover the screen */
+#fit{ position:fixed; left:50%; top:50%; width:768px; height:1344px; transform-origin:0 0; }
+#stage{ position:absolute; inset:0; transform-origin:0 0; transition:transform 1.5s cubic-bezier(.6,0,.15,1); will-change:transform; }
+#stage > img{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+.slot{ position:absolute; perspective:900px; }
+.well{ position:absolute; inset:0; background:#0c0705; overflow:hidden; opacity:0; transition:opacity .25s; }
+.slot.open .well, .slot.done .well{ opacity:1; }
+.well video, .well .soon{ position:absolute; left:50%; top:50%; height:100%; aspect-ratio:9/16; transform:translate(-50%,-50%); object-fit:cover; }
+.well .soon{ display:flex; align-items:center; justify-content:center; text-align:center; background:radial-gradient(circle at 50% 40%, #5a3d1e, #1c120a); font:600 9px Georgia,serif; color:var(--ivory); padding:6px; }
+.well::after{ content:""; position:absolute; inset:0; box-shadow:inset 7px 8px 14px rgba(0,0,0,.75), inset -3px -3px 8px rgba(0,0,0,.45), inset 0 0 0 1px rgba(227,179,75,.7); pointer-events:none; transition:opacity 1.2s; }
+.zoomed .well::after{ opacity:0; }
+.glow{ position:absolute; inset:0; background:radial-gradient(circle, #fff3c9, #ffd98a 60%, #e2a94a); opacity:0; pointer-events:none; }
+.slot.open .glow{ animation:glow 1.5s ease-out forwards; }
+@keyframes glow{ 0%{opacity:.95} 100%{opacity:0} }
+.door{ position:absolute; inset:0; transform-origin:0 50%; transform-style:preserve-3d; transition:transform 1.05s cubic-bezier(.35,0,.2,1), box-shadow .5s; cursor:pointer; border:0; background:none; display:block; width:100%; height:100%; }
+.door i{ position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; }
+.door .front{ background-image:url(calendar.jpg); background-size:768px 1344px; }
+.door .back{ transform:rotateY(180deg); background:linear-gradient(90deg,#b9a57e,#e2d3b0); box-shadow:inset 0 0 0 1px rgba(0,0,0,.12); }
+.slot.open .door, .slot.done .door{ transform:rotateY(-122deg); box-shadow:8px 6px 14px rgba(0,0,0,.45); }
+.slot.today .door .front::after{ content:""; position:absolute; inset:-1px; box-shadow:0 0 0 1.5px var(--gold), 0 0 14px 3px rgba(255,214,130,.75); animation:pulse 2.2s ease-in-out infinite; }
+@keyframes pulse{ 50%{ opacity:.35 } }
+.halo{ position:absolute; inset:-14px; background:#ffd98a; filter:blur(14px); opacity:0; pointer-events:none; transition:opacity .6s; }
+.slot.open .halo{ opacity:.55; } .zoomed .halo{ opacity:0; }
+/* gold dust */
+#dust{ position:fixed; inset:0; pointer-events:none; }
+#dust b{ position:absolute; border-radius:50%; background:#ffe6a8; box-shadow:0 0 6px #ffd27a; animation:float linear infinite; opacity:0; }
+@keyframes float{ 0%{ transform:translateY(0); opacity:0 } 15%{ opacity:.9 } 85%{ opacity:.7 } 100%{ transform:translateY(-140px); opacity:0 } }
+header{ position:fixed; left:0; right:0; top:0; padding:max(26px, env(safe-area-inset-top)) 16px 46px; text-align:center; background:linear-gradient(180deg, rgba(0,0,0,.72), transparent); pointer-events:none; transition:opacity .5s; }
+header small{ display:block; font:italic 600 21px "Snell Roundhand","Brush Script MT",cursive; color:var(--gold); transform:rotate(-3deg); }
+header h1{ font:400 clamp(30px, 9vw, 44px)/1 "DM Serif Display",Georgia,"Times New Roman",serif; margin-top:2px; text-shadow:0 3px 18px rgba(0,0,0,.85); }
+header p{ font-size:13px; opacity:.85; margin-top:8px; letter-spacing:.3px; }
+.busy header{ opacity:0; }
+/* full-screen player */
+#player{ position:fixed; inset:0; background:#000; opacity:0; pointer-events:none; transition:opacity .45s; }
+#player.on{ opacity:1; pointer-events:auto; }
+#player video{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+#player .soon{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle at 50% 40%, #5a3d1e, #1c120a); font:400 30px Georgia,serif; text-align:center; padding:30px; }
+#info{ position:absolute; left:20px; right:20px; bottom:max(34px, env(safe-area-inset-bottom)); text-shadow:0 2px 14px rgba(0,0,0,.8); }
+#info span{ display:inline-block; background:var(--green); border:1.5px solid var(--gold); border-radius:6px; padding:5px 12px; font-size:12px; font-weight:800; letter-spacing:2.5px; }
+#info h2{ font:400 clamp(34px, 10vw, 48px)/1.02 "DM Serif Display",Georgia,serif; margin-top:8px; }
+#info em{ display:block; font-style:normal; font-size:14px; font-weight:700; letter-spacing:2px; text-transform:uppercase; margin-top:6px; }
+#back{ position:absolute; left:14px; top:max(14px, env(safe-area-inset-top)); height:40px; padding:0 16px 0 12px; border-radius:20px; border:0; background:rgba(0,0,0,.5); color:#fff; font:600 15px inherit; font-family:inherit; cursor:pointer; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+</style>
+</head>
+<body>
+<div id="fit"><div id="stage"><img src="calendar.jpg" alt="A green and gold advent calendar with twelve numbered doors in a snowy shop window"></div></div>
+<div id="dust"></div>
+<header><small>Seacoast NH</small><h1>12 Days of<br>Small Business</h1><p>Tap a door</p></header>
+<div id="player"><div id="media"></div><div id="info"><span></span><h2></h2><em></em></div><button id="back" aria-label="Back to the calendar">‹ Calendar</button></div>
+<script>
+// ---- EDIT HERE: one entry per day. video: a file in videos/ (leave "" until that day's video exists) ----
+const DAYS = [
+  { name: "Little Rad Kid", town: "Kids' clothing", video: "videos/day1.mp4" },
+  { name: "Stroll Café", town: "Portsmouth, NH", video: "videos/day2.mp4" },
+  { name: "Wear House", town: "Portsmouth, NH", video: "videos/day3.mp4" },
+  { name: "Garrison City Beerworks", town: "Dover, NH", video: "videos/day4.mp4" },
+  { name: "Earth Eagle", town: "Somersworth, NH", video: "videos/day5.mp4" },
+  { name: "Thirsty Moose", town: "Dover, NH", video: "videos/day6.mp4" },
+  { name: "", town: "", video: "" }, { name: "", town: "", video: "" }, { name: "", town: "", video: "" },
+  { name: "", town: "", video: "" }, { name: "", town: "", video: "" }, { name: "", town: "", video: "" },
+];
+// the day to highlight: ?day=3 in the address, else the first day without a video, else none
+const TODAY = +(new URLSearchParams(location.search).get("day")) || 0;
+
+// door rectangles in the photo's pixels (768 x 1344): columns, then top/bottom per row (the box is very slightly skewed)
+const COLS = [[230.7, 319.3], [325, 413.3], [419.3, 504], [509.3, 591.7]];
+const ROWS = [[400.7, 580.7, 4.3, 0], [588.3, 763.3, 0, -3], [771.7, 952.7, -5, -11]];   // [top, bottom, extra top at right col, extra bottom at right col]
+const W = 768, H = 1344, fit = document.getElementById("fit"), stage = document.getElementById("stage");
+let scale = 1, ox = 0, oy = 0;
+function layout(){ scale = Math.max(innerWidth / W, innerHeight / H) ; const focusY = 676;            // keep the calendar centred when the sides or top crop
+  ox = (innerWidth - W * scale) / 2; oy = Math.min(0, Math.max(innerHeight - H * scale, innerHeight / 2 - focusY * scale));
+  fit.style.left = ox + "px"; fit.style.top = oy + "px"; fit.style.transform = `scale(${scale})`; }
+layout(); addEventListener("resize", layout);
+
+const slots = DAYS.map((d, i) => { const c = i % 4, r = Math.floor(i / 4), [x0, x1] = COLS[c], [y0, y1, dt, db] = ROWS[r];
+  const top = y0 + dt * c / 3, bottom = y1 + db * c / 3, w = x1 - x0, h = bottom - top;
+  const el = document.createElement("div"); el.className = "slot" + (i + 1 === TODAY ? " today" : ""); el.style.cssText = `left:${x0}px;top:${top}px;width:${w}px;height:${h}px`;
+  el.innerHTML = `<div class="halo"></div><div class="well">${d.video ? `<video src="${d.video}" muted playsinline loop preload="metadata"></video>` : `<div class="soon">Coming<br>soon</div>`}<div class="glow"></div></div>
+    <button class="door" aria-label="Open day ${i + 1}${d.name ? ": " + d.name : ""}"><i class="front" style="background-position:${-x0}px ${-top}px"></i><i class="back"></i></button>`;
+  stage.appendChild(el); el.querySelector(".door").addEventListener("click", () => open(i)); return { el, x: x0, y: top, w, h }; });
+
+const player = document.getElementById("player"), media = document.getElementById("media"), info = document.getElementById("info");
+let busy = false;
+function open(i){ if(busy) return; busy = true; document.body.classList.add("busy");
+  const s = slots[i], d = DAYS[i], small = s.el.querySelector("video"); s.el.classList.add("open"); if(small){ small.currentTime = 0; small.play().catch(() => {}); }
+  // after the door starts to swing, travel into the compartment until it covers the screen
+  setTimeout(() => { const k = Math.max(innerWidth / (s.w * scale), innerHeight / (s.h * scale)) * 1.02; const cx = s.x + s.w / 2, cy = s.y + s.h / 2;
+    const tx = (innerWidth / 2 - ox) / scale - cx * k, ty = (innerHeight / 2 - oy) / scale - cy * k;
+    stage.classList.add("zoomed"); stage.style.transform = `translate(${tx}px, ${ty}px) scale(${k})`; }, 650);
+  setTimeout(() => { media.innerHTML = d.video ? `<video src="${d.video}" playsinline loop autoplay controlslist="nodownload"></video>` : `<div class="soon">Day ${i + 1}<br>is coming soon</div>`;
+    const v = media.querySelector("video"); if(v){ if(small) v.currentTime = small.currentTime; v.muted = false; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); }
+    info.querySelector("span").textContent = `DAY ${i + 1} OF 12`; info.querySelector("h2").textContent = d.name || ""; info.querySelector("em").textContent = d.town || "";
+    player.classList.add("on"); player.dataset.i = i; busy = false; }, 2150);
+}
+document.getElementById("back").addEventListener("click", () => { const i = +player.dataset.i, s = slots[i]; const v = media.querySelector("video"); if(v) v.pause();
+  player.classList.remove("on"); stage.style.transform = ""; stage.classList.remove("zoomed"); document.body.classList.remove("busy");
+  setTimeout(() => { media.innerHTML = ""; s.el.classList.remove("open"); s.el.classList.add("done"); const sv = s.el.querySelector("video"); if(sv) sv.pause(); }, 500); });
+
+// drifting gold dust
+const dust = document.getElementById("dust");
+for(let n = 0; n < 26; n++){ const b = document.createElement("b"), z = 2 + Math.random() * 4; b.style.cssText = `left:${Math.random() * 100}%;top:${30 + Math.random() * 60}%;width:${z}px;height:${z}px;animation-duration:${5 + Math.random() * 6}s;animation-delay:${-Math.random() * 10}s`; dust.appendChild(b); }
+</script>
+</body>
+</html>

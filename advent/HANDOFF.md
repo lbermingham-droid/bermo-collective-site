@@ -109,15 +109,15 @@ calendar → camera moves to that day's door → the door swings open on its
 left hinge (its own pixels on the front, card on the back) → the business
 video is playing on the back wall → the camera goes through the opening
 until the video fills the frame → the day's name on a solid card for about
-3 s → the camera pulls back out of the door to the whole calendar and the
-title returns. Days 1 and 6 were rendered and sent to her. **She has not signed it
+3 s → one continuous pull back out of the door to the whole calendar and
+the title returns. Days 1 and 6 were rendered and sent to her. **She has not signed it
 off yet.** Wait for her notes before rendering the rest.
 
 ```bash
 cd tracker-ad && npm install
 cp ../advent/calendar.jpg public/clips/advent-calendar.jpg
 for i in 1 2 3 4 5 6; do cp ../advent/videos/day$i.mp4 public/clips/advent-day$i.mp4; done
-npx remotion render src/index.ts AdventDay out/advent-day3.mp4 --props='{"day":3,"hold":4}' --crf=16 --gl=swangle
+npx remotion render src/index.ts AdventDay out/advent-day3.mp4 --props='{"day":3,"hold":4}' --crf=16 --gl=swangle --image-format=png --concurrency=1
 python3 scripts/scan-jumps.py out/advent-day3.mp4     # must flag nothing except cuts inside the footage
 #   in the cloud container add  --browser-executable=/opt/pw-browsers/chromium
 ```
@@ -127,18 +127,32 @@ python3 scripts/scan-jumps.py out/advent-day3.mp4     # must flag nothing except
 - Add a day: put `public/clips/advent-dayN.mp4` in place and add its
   `{ name, tag, frames }` row to `AD_DAYS` (`frames` = the clip's length at
   30 fps). Also add it to `DAYS` in the clickable page (section 2).
-- Timing constants (`PUSH0`, `OPEN`, `THRU0`, `DONE`, `NEAR`, `WALL`) are at
+- Timing constants (`DONE`, `OPEN`, `SWING`, `OUT`, `TAIL`, `WALL`) are at
   the top of the file.
 
-**Always render with `--gl=swangle` and run `scan-jumps.py` after.** The
-first build glitched badly and she caught it: without `--gl=swangle` the
-renderer scrambles one or two frames per video; the door blinked because
-its picture was a CSS background (not waited for) instead of an `<Img>`;
-the video popped where the in-door copy handed over to a full-screen copy
-(now one element the whole way); and short clips jumped on every loop (now
-they play once and hold the last frame). Checking stills did not catch any
-of this. Check motion: scan every frame, then look at consecutive frames
-around anything flagged.
+**Always render with `--gl=swangle --image-format=png --concurrency=1`
+and run `scan-jumps.py` after.** With the default settings the renderer
+scrambles random frames (a strip of the picture repeated down the frame),
+different ones each run; `--gl=swangle` alone is not enough.
+
+**Motion history, so it is not repeated.** She rejected two builds as
+glitching, and both times stills had been checked but not motion:
+
+1. Scrambled frames (above); the door blinking because its picture was a
+   CSS background (not waited for) instead of an `<Img>`; a pop where an
+   in-door copy of the video handed over to a full-screen copy (now one
+   element the whole way); short clips jumping on every loop (now they play
+   once and hold the last frame).
+2. The camera moved, stopped dead while the door opened, lurched through
+   the door, stopped, then reversed a little. Video 1 never stops: it is
+   one slow continuous glide and the glow carries you through. The camera
+   is now one continuous move (`travel()`), the door opens during it, and
+   warm light, gold dust and a soft gold veil cover the pass through the
+   doorway. No light burst.
+
+Before sending her anything: scan every frame, print the frame-to-frame
+change curve next to video 1's, and look at consecutive frames, not
+samples.
 
 **Known weak points, be honest with her about them:**
 

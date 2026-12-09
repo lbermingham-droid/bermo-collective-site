@@ -30,7 +30,7 @@ You are picking up two video pieces for me (Lexi, BERMO.COLLECTIVE). Read these 
 
 - No yes-man. If I am wrong, say so with evidence. If you are wrong, say so and fix it.
 - Lead with the outcome, in plain language, short. Show me the video or image, not a description.
-- Look at the finished file yourself, in MOTION, before you send it. Stills are not enough: the first build looked fine in stills and glitched badly. Run `tracker-ad/scripts/scan-jumps.py` on every render, look at consecutive frames around anything it flags, and check every frame where text appears.
+- Look at the finished file yourself, in MOTION, before you send it. Stills are not enough: two builds looked fine in stills and I rejected both as glitching. Compare the motion against `reference-videos/advent-final-sample.mp4`, which is one slow continuous glide with no stops. Run `tracker-ad/scripts/scan-jumps.py` on every render, look at consecutive frames around anything it flags, and check every frame where text appears.
 - Text: side margins of at least 70 px at 1080 wide; text never on top of other text or a face; small text readable on a phone; keep clear of the bottom 350 px (Instagram's caption area).
 - No emoji, no cyan, pink or purple, bright not dark, no glow or outlined boxes.
 - Take my references as inspiration; never copy their layout.
@@ -49,7 +49,7 @@ git checkout claude/fix-links-quick-log-4saeO
 cd tracker-ad && npm install
 cp ../advent/calendar.jpg public/clips/advent-calendar.jpg
 for i in 1 2 3 4 5 6; do cp ../advent/videos/day$i.mp4 public/clips/advent-day$i.mp4; done
-npx remotion render src/index.ts AdventDay out/advent-day1.mp4 --props='{"day":1,"hold":4}' --crf=16 --gl=swangle
+npx remotion render src/index.ts AdventDay out/advent-day1.mp4 --props='{"day":1,"hold":4}' --crf=16 --gl=swangle --image-format=png --concurrency=1
 python3 scripts/scan-jumps.py out/advent-day1.mp4
 ```
 

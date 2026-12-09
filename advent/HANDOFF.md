@@ -109,14 +109,16 @@ calendar → camera moves to that day's door → the door swings open on its
 left hinge (its own pixels on the front, card on the back) → the business
 video is playing on the back wall → the camera goes through the opening
 until the video fills the frame → the day's name on a solid card for about
-3 s. Days 1 and 6 were rendered and sent to her. **She has not signed it
+3 s → the camera pulls back out of the door to the whole calendar and the
+title returns. Days 1 and 6 were rendered and sent to her. **She has not signed it
 off yet.** Wait for her notes before rendering the rest.
 
 ```bash
 cd tracker-ad && npm install
 cp ../advent/calendar.jpg public/clips/advent-calendar.jpg
 for i in 1 2 3 4 5 6; do cp ../advent/videos/day$i.mp4 public/clips/advent-day$i.mp4; done
-npx remotion render src/index.ts AdventDay out/advent-day3.mp4 --props='{"day":3,"hold":5}' --crf=16
+npx remotion render src/index.ts AdventDay out/advent-day3.mp4 --props='{"day":3,"hold":4}' --crf=16 --gl=swangle
+python3 scripts/scan-jumps.py out/advent-day3.mp4     # must flag nothing except cuts inside the footage
 #   in the cloud container add  --browser-executable=/opt/pw-browsers/chromium
 ```
 
@@ -128,6 +130,16 @@ npx remotion render src/index.ts AdventDay out/advent-day3.mp4 --props='{"day":3
 - Timing constants (`PUSH0`, `OPEN`, `THRU0`, `DONE`, `NEAR`, `WALL`) are at
   the top of the file.
 
+**Always render with `--gl=swangle` and run `scan-jumps.py` after.** The
+first build glitched badly and she caught it: without `--gl=swangle` the
+renderer scrambles one or two frames per video; the door blinked because
+its picture was a CSS background (not waited for) instead of an `<Img>`;
+the video popped where the in-door copy handed over to a full-screen copy
+(now one element the whole way); and short clips jumped on every loop (now
+they play once and hold the last frame). Checking stills did not catch any
+of this. Check motion: scan every frame, then look at consecutive frames
+around anything flagged.
+
 **Known weak points, be honest with her about them:**
 
 - The picture is a still. Video 1 was a generated clip with real movement
@@ -138,6 +150,8 @@ npx remotion render src/index.ts AdventDay out/advent-day3.mp4 --props='{"day":3
   enlarged about 6x there).
 - The day videos are 540 x 960 stand-ins, so the footage is soft full
   screen. Real clips at 1080 x 1920 fix that.
+- A clip shorter than about 6 s runs out and freezes on its last frame
+  (days 4 to 6 are 1.2 s). Real clips fix that.
 - No sound.
 
 **Do not use a browser screen recording of the clickable page as the

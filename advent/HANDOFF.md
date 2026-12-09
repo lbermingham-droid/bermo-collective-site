@@ -114,13 +114,14 @@ the title returns. Days 1 and 6 were rendered and sent to her. **She has not sig
 off yet.** Wait for her notes before rendering the rest.
 
 ```bash
-cd tracker-ad && npm install
-cp ../advent/calendar.jpg public/clips/advent-calendar.jpg
-for i in 1 2 3 4 5 6; do cp ../advent/videos/day$i.mp4 public/clips/advent-day$i.mp4; done
-npx remotion render src/index.ts AdventDay out/advent-day3.mp4 --props='{"day":3,"hold":4}' --crf=16 --gl=swangle --image-format=png --concurrency=1
-python3 scripts/scan-jumps.py out/advent-day3.mp4     # must flag nothing except cuts inside the footage
-#   in the cloud container add  --browser-executable=/opt/pw-browsers/chromium
+cd tracker-ad
+bash scripts/render-advent.sh            # every day with a clip in ../advent/videos/
+bash scripts/render-advent.sh 3 5        # only days 3 and 5
+HOLD=6 bash scripts/render-advent.sh 2   # seconds of business video once inside (default 4)
 ```
+
+The script copies the picture and clips in, renders with the required
+settings, and runs `scan-jumps.py` on each file (tested Dec 9 on day 2).
 
 - `day` = which door opens. `hold` = seconds of business video after the
   camera is inside.

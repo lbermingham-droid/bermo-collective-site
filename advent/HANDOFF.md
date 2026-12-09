@@ -9,8 +9,8 @@ Two pieces:
 1. **Support Small Business reel** ("the Seacoast video") — a finished-style
    1080 x 1920 reel cut from her footage.
 2. **12 Days of Small Business advent calendar** — a clickable page (tap a
-   door, it opens, the camera goes in, the business video plays), plus the
-   steps to turn each day into a video.
+   door, it opens, the camera goes in, the business video plays), and a
+   per-day video that still has to be built to her standard.
 
 ---
 
@@ -23,6 +23,7 @@ Two pieces:
 | Clickable calendar, code | `advent/index.html` (standalone page), `advent/artifact.html` (same page without the html/body wrapper, the file that is published), `advent/calendar.jpg` | Committed. |
 | Calendar day videos | `advent/videos/day1.mp4` … `day6.mp4` | **Not in git.** In the artifact and in the materials zip she was sent. |
 | Reel code | `tracker-ad/src/Shop.tsx`, composition `ShopSmall` | Committed. |
+| Reference videos | `advent-final-sample.mp4`, `support-locals.mp4` | **Not in git.** In the materials zip. The standard to match (section 3). |
 | Reel footage | `tracker-ad/public/clips/shop.mp4` | **Not in git and not in the zip.** It is her edited footage video (she called it "v19"), used unchanged. She has it on her phone / computer. |
 | Reel stills and cutouts | `tracker-ad/public/clips/shop-*.jpg`, `tracker-ad/public/mattes/shop/*.webp` | Not in git. Rebuilt from `shop.mp4` by `tracker-ad/scripts/rebuild-materials.sh`. |
 | AI calendar videos | Her Canva account (below) | Download from Canva if needed. |
@@ -38,9 +39,9 @@ Two pieces:
 
 **What was lost:** the cloud session's machine was replaced on Dec 9, so
 everything that was never in git is gone from there: `shop.mp4`, the stills
-and cutouts, the downloaded AI clips, and the rendered `support-locals.mp4`
-and `insta-reel.mp4`. All of it can be rebuilt from her footage with the
-steps below.
+and cutouts, the downloaded AI clips and `insta-reel.mp4`. She re-sent the
+two finished videos (now in the zip). The rest can be rebuilt from her
+footage with the steps below.
 
 ---
 
@@ -81,26 +82,49 @@ soon). **Not yet checked on a real iPhone.**
 
 ---
 
-## 3. Turn a calendar day into a video
+## 3. The calendar video — the standard and what is left
 
-**Quick way (tested Dec 9):**
+**The quality bar is her two reference videos** (in the materials zip,
+never in git):
 
-```bash
-npm i playwright            # on a Mac also: npx playwright install chromium
-node advent/record.js 3     # day 3 → advent/out/day3.webm, prints the ffmpeg line for the .mp4
-node advent/record.js 3 8   # hold on the business video for 8 seconds
-```
+- `advent-final-sample.mp4` — "video 1". The calendar on the windowsill,
+  all 12 doors, camera moves in, a door opens, the business appears. This
+  is the look and finish every day's video must match.
+- `support-locals.mp4` — "video 2", the Support Small Business reel, for
+  reference on type, margins and pacing.
 
-It loads the page at 1080 x 1920, shows all 12 doors, taps the day, and
-records the door opening, the move in, and the business video.
+**Her changes to video 1 (Dec 9), not built yet:**
 
-**Best-looking way:** open the artifact link on her iPhone, start iOS
-screen recording, tap the door, stop, trim the ends, post. It is sharper
-than the script because the phone draws at 3x.
+1. **No bright light** in the opened door. The light burst goes.
+2. **The business video is already starting to play in the compartment
+   while the camera zooms in**, so it feels like entering the room. No cut
+   from light to video.
+3. **No extra tab** between doors 6 and 7 (painted out in `calendar.jpg`;
+   it must not come back).
+4. **One video per day, and the door that opens is that day's door.** The
+   sample opens door 6 but is labelled day 1. That mismatch is why the
+   clickable calendar exists: it opens any door from the same picture.
 
-**Not recommended:** the `AdventAI` composition in `tracker-ad/` (AI clip
-with a video keyed onto the back wall). She rejected that look, and the AI
-clip cannot be regenerated identically per day.
+**Do not use a browser screen recording of the clickable page as the
+video.** One was made on Dec 9 and she rejected it: tiny title, no
+margins, the name label sitting on top of the shop page's own text. It has
+been removed from the repo and the zip.
+
+**Suggested build (a recommendation, she has not approved it):** a Remotion
+composition in `tracker-ad/` that takes `day` as a prop and renders from
+`calendar.jpg` — slow push-in on the whole calendar, that day's door swings
+open in 3D using the door's own pixels (the clickable page already does
+this in CSS; door rectangles are `COLS`/`ROWS`), the business video plays
+on the back wall from the first frame the door opens, and the camera
+travels through the opening until the video fills the frame. Same picture
+and same move every day, so twelve videos match. The existing `AdventAI`
+composition (source of video 1) is tied to the AI clip, which only ever
+opens door 6.
+
+**Text rules for any version** (from her reel feedback and `Shop.tsx`):
+side margins of 70 px or more at 1080 wide; text never sits on top of
+other text or a face; small text large enough to read on a phone; the day
+label and business name get a clear area of their own.
 
 ---
 
@@ -139,7 +163,6 @@ Instagram); she has not signed off the final cut.
 | Calendar picture | One frame of a 768 x 1344 AI video, enlarged 2x to 1536 x 2688. One stray tab painted out. | Medium: fine on a phone, soft if zoomed or shown large. | Generate a still at full size once her Canva AI limit resets, then re-measure `COLS`/`ROWS`. |
 | AI calendar video | Canva video model "h3max", 10 s, 768 x 1344. The higher model was refused (quota). | Medium. | Regenerate on the higher model when quota allows; only needed if a video (not the clickable page) is the final piece. |
 | Day videos 1–6 | 540 x 960, 1.2–5.3 s, no sound, heavily compressed. Cut from the reel footage as stand-ins. | Low: placeholders. | Replace with each business's real clip at 1080 x 1920 with sound. `rebuild-materials.sh` re-cuts the stand-ins at 1080 x 1920. |
-| Calendar recording (`record.js`) | 1080 x 1920 browser capture. | Preview / story quality. | Record on a real iPhone. |
 | Support reel | Remotion render, 1080 x 1920, 30 fps, silent. | Post quality, limited by the sharpness of her source footage. | Sharper source footage; music. |
 
 ---

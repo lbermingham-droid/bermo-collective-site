@@ -82,7 +82,7 @@ soon). **Not yet checked on a real iPhone.**
 
 ---
 
-## 3. The calendar video — the standard and what is left
+## 3. The calendar video — the standard and the build
 
 **The quality bar is her two reference videos** (in the materials zip,
 never in git):
@@ -93,38 +93,64 @@ never in git):
 - `support-locals.mp4` — "video 2", the Support Small Business reel, for
   reference on type, margins and pacing.
 
-**Her changes to video 1 (Dec 9), not built yet:**
+**Her changes to video 1 (Dec 9):**
 
-1. **No bright light** in the opened door. The light burst goes.
-2. **The business video is already starting to play in the compartment
-   while the camera zooms in**, so it feels like entering the room. No cut
-   from light to video.
+1. **No bright light** in the opened door.
+2. **The business video is already playing in the compartment while the
+   camera zooms in**, so it feels like entering the room. No cut from
+   light to video.
 3. **No extra tab** between doors 6 and 7 (painted out in `calendar.jpg`;
    it must not come back).
-4. **One video per day, and the door that opens is that day's door.** The
-   sample opens door 6 but is labelled day 1. That mismatch is why the
-   clickable calendar exists: it opens any door from the same picture.
+4. **One video per day, and the door that opens is that day's door.**
+
+**Built Dec 9: composition `AdventDay`** (`tracker-ad/src/AdventDay.tsx`).
+It renders from `calendar.jpg`, so every day matches: title over the whole
+calendar → camera moves to that day's door → the door swings open on its
+left hinge (its own pixels on the front, card on the back) → the business
+video is playing on the back wall → the camera goes through the opening
+until the video fills the frame → the day's name on a solid card for about
+3 s. Days 1 and 6 were rendered and sent to her. **She has not signed it
+off yet.** Wait for her notes before rendering the rest.
+
+```bash
+cd tracker-ad && npm install
+cp ../advent/calendar.jpg public/clips/advent-calendar.jpg
+for i in 1 2 3 4 5 6; do cp ../advent/videos/day$i.mp4 public/clips/advent-day$i.mp4; done
+npx remotion render src/index.ts AdventDay out/advent-day3.mp4 --props='{"day":3,"hold":5}' --crf=16
+#   in the cloud container add  --browser-executable=/opt/pw-browsers/chromium
+```
+
+- `day` = which door opens. `hold` = seconds of business video after the
+  camera is inside.
+- Add a day: put `public/clips/advent-dayN.mp4` in place and add its
+  `{ name, tag, frames }` row to `AD_DAYS` (`frames` = the clip's length at
+  30 fps). Also add it to `DAYS` in the clickable page (section 2).
+- Timing constants (`PUSH0`, `OPEN`, `THRU0`, `DONE`, `NEAR`, `WALL`) are at
+  the top of the file.
+
+**Known weak points, be honest with her about them:**
+
+- The picture is a still. Video 1 was a generated clip with real movement
+  (flicker, depth); this has a candle glow and a few gold glints only.
+- The inside walls of the compartment are drawn, flat gold. They read as
+  drawn in the close frames.
+- The door edges go soft in the last moments of the zoom (the picture is
+  enlarged about 6x there).
+- The day videos are 540 x 960 stand-ins, so the footage is soft full
+  screen. Real clips at 1080 x 1920 fix that.
+- No sound.
 
 **Do not use a browser screen recording of the clickable page as the
 video.** One was made on Dec 9 and she rejected it: tiny title, no
-margins, the name label sitting on top of the shop page's own text. It has
-been removed from the repo and the zip.
-
-**Suggested build (a recommendation, she has not approved it):** a Remotion
-composition in `tracker-ad/` that takes `day` as a prop and renders from
-`calendar.jpg` — slow push-in on the whole calendar, that day's door swings
-open in 3D using the door's own pixels (the clickable page already does
-this in CSS; door rectangles are `COLS`/`ROWS`), the business video plays
-on the back wall from the first frame the door opens, and the camera
-travels through the opening until the video fills the frame. Same picture
-and same move every day, so twelve videos match. The existing `AdventAI`
-composition (source of video 1) is tied to the AI clip, which only ever
-opens door 6.
+margins, the name label sitting on top of the shop page's own text.
+Do not use the older `AdventAI` composition either: it is tied to the AI
+clip, which only ever opens door 6, and it has the light burst.
 
 **Text rules for any version** (from her reel feedback and `Shop.tsx`):
 side margins of 70 px or more at 1080 wide; text never sits on top of
 other text or a face; small text large enough to read on a phone; the day
-label and business name get a clear area of their own.
+label and business name get a clear area of their own; keep clear of the
+bottom ~350 px, where Instagram puts its own caption.
 
 ---
 

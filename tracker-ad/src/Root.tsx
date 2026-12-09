@@ -6,6 +6,7 @@ import { ShopSmall, SHOP_FPS, SHOP_DURATION } from "./Shop";
 import { Ad, FPS, DURATION } from "./Ad";
 import { SiteClip, SITE_FPS, SITE_DURATION } from "./SiteClip";
 import { InstaPhoto, InstaColorways, AppColorways, AppDark, AppBlocks, AppAgreed, AppBlueYellow, AppFlipped, AppBrand, AppBright, BrandBoards, InstaReel, INSTA_FPS, REEL_DURATION } from "./Insta";
+import { AdventDay, AD_FPS, adventDayDuration } from "./AdventDay";
 export const Root = () => <>
   <Composition id="Ad" component={Ad} durationInFrames={DURATION} fps={FPS} width={1080} height={1920} />
   <Composition id="SiteClip" component={SiteClip} durationInFrames={SITE_DURATION} fps={SITE_FPS} width={1080} height={2208} />
@@ -24,5 +25,6 @@ export const Root = () => <>
   <Composition id="ShopSmall" component={ShopSmall} durationInFrames={SHOP_DURATION} fps={SHOP_FPS} width={1080} height={1920} />
   <Composition id="Advent" component={Advent} durationInFrames={adventDuration(1)} fps={ADVENT_FPS} width={1080} height={1920} defaultProps={{ day: 1 }} calculateMetadata={({ props }) => ({ durationInFrames: adventDuration(props.day) })} />
   <Composition id="Advent3D" component={Advent3D} durationInFrames={190} fps={30} width={1080} height={1920} defaultProps={{ day: 6 }} />
+  <Composition id="AdventDay" component={AdventDay} durationInFrames={adventDayDuration(1)} fps={AD_FPS} width={1080} height={1920} defaultProps={{ day: 1, hold: 5 }} calculateMetadata={({ props }) => ({ durationInFrames: adventDayDuration(props.day, props.hold) })} />
   <Composition id="AdventAI" component={AdventAI} durationInFrames={adventAIDuration(1)} fps={AAI_FPS} width={1080} height={1920} defaultProps={{ day: 1 }} calculateMetadata={({ props }) => ({ durationInFrames: adventAIDuration(props.day) })} />
 </>;

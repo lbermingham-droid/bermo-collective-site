@@ -1,5 +1,5 @@
 /* BERMO TRACKER service worker — offline support + notifications */
-const CACHE = "bermo-tracker-v67";
+const CACHE = "bermo-tracker-v68";
 const ASSETS = [
   "/tracker/",
   "/tracker/index.html",

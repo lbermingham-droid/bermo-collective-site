@@ -8156,6 +8156,7 @@ function renderLifts(){
     root.innerHTML = `
       <div class="view-head"><div><button type="button" class="lf-back" id="lfBack">${HV_I.back}</button><h1 class="view-h1">${escape(L.name)}</h1></div></div>
       <div class="lf-hero">${exTile(L.name, "lf-tile")}<div><b>${L.sessions} session${L.sessions === 1 ? "" : "s"}</b><span>Last ${fmtDate(L.last)}</span></div></div>
+      ${emphasisPanelHtml(L.name)}
       <div class="lf-tiles">
         <div><b>${L.heaviest.top.weight || "BW"}<small>${L.heaviest.top.weight ? " " + unit() : ""}</small></b><span>Heaviest · ×${L.heaviest.top.reps}</span><i>${fmtDate(L.heaviest.date)}</i></div>
         <div><b>${Math.round(L.bestEst.est)}<small> ${unit()}</small></b><span>Est. 1RM</span><i>${fmtDate(L.bestEst.date)}</i></div>
@@ -10010,18 +10011,22 @@ const SLUG_REGIONS = {
   quadriceps:["legs.quads"], knees:["legs.quads"], hamstring:["legs.hams"], adductors:["legs.adductors"], calves:["legs.calves"], tibialis:["legs.calves"],
 };
 const SLUG_PART = { chest:"chest", abs:"core", obliques:"core", "lower-back":"back", "upper-back":"back", trapezius:"back", deltoids:"shoulders", biceps:"arms", triceps:"arms", forearm:"arms", gluteal:"glutes", quadriceps:"legs", knees:"legs", hamstring:"legs", adductors:"legs", calves:"legs", tibialis:"legs" };
-// Which drawn muscles one lift hits. Region resolver first; a lift it
-// cannot place falls back to its whole body part.
-function _slugsForLift(name){
-  let regs = []; try{ regs = Array.from(subMusclesForExercise(name) || []); }catch(e){ _report("slug regions", e); }
-  if(regs.length) return Object.keys(SLUG_REGIONS).filter(slug => SLUG_REGIONS[slug].some(r => regs.includes(r)));
-  const parts = partsForExercise(name) || []; return Object.keys(SLUG_PART).filter(slug => parts.includes(SLUG_PART[slug]));
+// How hard one lift works each drawn muscle: { slug: 1..5 } from the emphasis
+// ratings; a lift nothing can place falls back to its whole body part.
+function _slugLevelsForLift(name){
+  const out = {}; let lv = {}; try{ lv = emphasisForExercise(name).levels; }catch(e){ _report("slug levels", e); }
+  Object.keys(SLUG_REGIONS).forEach(slug => { const m = Math.max(0, ...SLUG_REGIONS[slug].map(r => lv[r] || 0)); if(m) out[slug] = m; });
+  if(!Object.keys(out).length){ const parts = partsForExercise(name) || []; Object.keys(SLUG_PART).forEach(slug => { if(parts.includes(SLUG_PART[slug])) out[slug] = 4; }); }
+  return out;
 }
+// muscles a lift trains at all (directly or assisting)
+function _slugsForLift(name){ const lv = _slugLevelsForLift(name); return Object.keys(lv).filter(k => lv[k] >= 2); }
+// Recovery counts direct work only: a muscle that only assisted is not "trained" for rest purposes.
 function _daysSinceSlug(){
   const last = {};
   Object.keys(state.days).sort().reverse().slice(0, 60).forEach(k => ((state.days[k] || {}).sessions || []).forEach(s => {
     if(!s || !s.name || s.type === "cardio") return;
-    _slugsForLift(s.name).forEach(slug => { if(!last[slug] || k > last[slug]) last[slug] = k; });
+    const lv = _slugLevelsForLift(s.name); Object.keys(lv).forEach(slug => { if(lv[slug] >= 4 && (!last[slug] || k > last[slug])) last[slug] = k; });
   }));
   const today = new Date(); today.setHours(0,0,0,0); const out = {};
   Object.keys(last).forEach(slug => { out[slug] = Math.round((today - new Date(last[slug] + "T00:00:00")) / 86400000); });
@@ -10029,11 +10034,14 @@ function _daysSinceSlug(){
 }
 // THIS WORKOUT: only the muscles the selected day's lifts used.
 const SLUG_NAME = { chest:"Chest", abs:"Abs", obliques:"Obliques", "lower-back":"Lower back", "upper-back":"Lats and upper back", trapezius:"Traps", deltoids:"Shoulders", biceps:"Biceps", triceps:"Triceps", forearm:"Forearms", gluteal:"Glutes", quadriceps:"Quads", hamstring:"Hamstrings", adductors:"Inner thigh", calves:"Calves" };
-function _slugsWorkedOn(dateKey){
-  const out = new Set();
-  (((state.days || {})[dateKey] || {}).sessions || []).forEach(s => { if(s && s.name && s.type !== "cardio") _slugsForLift(s.name).forEach(x => out.add(x)); });
+// { slug: highest level any of the day's lifts gave it }
+function _slugLevelsOn(dateKey){
+  const out = {};
+  (((state.days || {})[dateKey] || {}).sessions || []).forEach(s => { if(!s || !s.name || s.type === "cardio") return;
+    const lv = _slugLevelsForLift(s.name); Object.keys(lv).forEach(k => { if(lv[k] >= 2 && lv[k] > (out[k] || 0)) out[k] = lv[k]; }); });
   return out;
 }
+function _slugsWorkedOn(dateKey){ return new Set(Object.keys(_slugLevelsOn(dateKey))); }
 // One concrete suggestion for a workout: the group it skipped that has gone
 // longest without work (never-trained first), with a lift that fixes it.
 function _addOneMore(worked){
@@ -10053,11 +10061,12 @@ function bodyFigureHtml(F){
   if(!fig) return `<div class="hv-empty">Body figure unavailable.</div>`;
   // one <path> per shape: the female paths start with relative moves, so
   // merging left + right into a single path scatters them across the figure
-  const worked = _slugsWorkedOn(currentDate);
+  const wLv = _slugLevelsOn(currentDate), worked = new Set(Object.keys(wLv));
+  const lvOf = (slug) => wLv[slug] || (slug === "knees" ? wLv.quadriceps : slug === "tibialis" ? wLv.calves : 0) || 0;
   // "This workout" is the default whenever the selected day has lifts.
   const mode = ui.mmMode === "recovery" || (!worked.size && ui.mmMode !== "workout") ? "recovery" : "workout";
   const sd = mode === "recovery" ? _daysSinceSlug() : null;
-  const fillFor = (slug) => mode === "workout" ? (worked.has(slug) || (slug === "knees" && worked.has("quadriceps")) || (slug === "tibialis" && worked.has("calves")) ? ("" + TC.acc + "") : ("" + TC.fig + ""))
+  const fillFor = (slug) => mode === "workout" ? (lvOf(slug) >= 4 ? ("" + TC.acc + "") : lvOf(slug) ? "url(#mmHatch)" : ("" + TC.fig + ""))
                                                : _muscleFill(sd[slug] === undefined ? null : sd[slug]);
   const shapes = fig.p.map(([part, slug, ds]) => ds.map(d => part
     ? `<path data-part="${part}" data-slug="${slug}" class="mm-m" d="${d}" fill="${fillFor(slug)}"/>`
@@ -10068,14 +10077,15 @@ function bodyFigureHtml(F){
         <div class="hm-seg mm-sex">${[["female","Female"],["male","Male"]].map(([id, l]) => `<button type="button" class="${sex === id ? "on" : ""}" data-mmsex="${id}">${l}</button>`).join("")}</div>
         <span class="mm-side">Swipe to turn</span>
       </div>
-      <svg class="mm-svg" viewBox="${fig.vb}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${sex} body, ${side}">
+      <svg class="mm-svg" viewBox="${fig.vb}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${sex} body, ${side}">${_emHatch("mmHatch", fig.vb)}
         <path class="mm-o" d="${fig.o}"/>${shapes}
       </svg>
       <button type="button" class="mm-flip" id="mmFlip" aria-label="Flip to ${side === "front" ? "back" : "front"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 5 0 0 1 16 0"/><path d="M20 12a8 5 0 0 1-12 4.3"/><path d="M5 16.5l3-.2-.3 3"/></svg></button>
       ${mode === "workout"
-        ? `<div class="mm-legend"><span><i style="background:${TC.acc}"></i>Worked</span><span><i style="background:${TC.fig}"></i>Not worked</span></div>
+        ? `<div class="mm-legend"><span><i style="background:${TC.acc}"></i>Trained directly</span><span><i style="${_emSwatch()}"></i>Assisted</span><span><i style="background:${TC.fig}"></i>Not worked</span></div>
            <div class="mm-lists">
-             <div><span>${escape(fmtDate(currentDate))} · worked</span><b>${Object.keys(SLUG_NAME).filter(k => worked.has(k)).map(k => SLUG_NAME[k]).join(" · ") || "No lifts logged this day"}</b></div>
+             <div><span>${escape(fmtDate(currentDate))} · trained directly</span><b>${Object.keys(SLUG_NAME).filter(k => wLv[k] >= 4).map(k => SLUG_NAME[k]).join(" · ") || (worked.size ? "Nothing directly" : "No lifts logged this day")}</b></div>
+             ${Object.keys(SLUG_NAME).some(k => wLv[k] && wLv[k] < 4) ? `<div><span>Assisted</span><em>${Object.keys(SLUG_NAME).filter(k => wLv[k] && wLv[k] < 4).map(k => SLUG_NAME[k]).join(" · ")}</em></div>` : ""}
              <div><span>Not worked</span><em>${Object.keys(SLUG_NAME).filter(k => !worked.has(k)).map(k => SLUG_NAME[k]).join(" · ") || "Nothing: every group was hit"}</em></div>
              ${(() => { const add = _addOneMore(worked); return add ? `<div class="mm-add"><span>Add one more</span><b>${escape(add.name)}</b><em>${escape(add.fix)}</em></div>` : ""; })()}
            </div>`
@@ -11925,10 +11935,11 @@ function bodyPartTrends(){
       if(s.type === "cardio") return;
       const vol = (s.weight||0) * (s.reps||0) * (s.sets||1);
       if(!vol) return;
-      partsForExercise(s.name).forEach(p => {
+      const pc = partCreditsForExercise(s.name);
+      Object.keys(pc).forEach(p => {
         if(cur[p] === undefined) return;
-        if(inCur){ cur[p] += vol; sets[p] += (s.sets||1); }
-        else prev[p] += vol;
+        if(inCur){ cur[p] += vol * pc[p]; sets[p] += (s.sets||1) * pc[p]; }
+        else prev[p] += vol * pc[p];
       });
     });
   });
@@ -12245,6 +12256,191 @@ function subMusclesForExercise(name){
   return Array.from(s);
 }
 
+// =================================================================
+// MUSCLE EMPHASIS (v68) — how much each lift works each region.
+// One rating per region per lift, on a 5-step scale:
+//   5 main target · 4 primary · 3 strong secondary · 2 secondary · 1 light
+// The tracker counts a set the way the research on training volume does
+// ("fractional sets"): a full set for a muscle the lift trains directly
+// (4-5), half a set for a muscle that assists (2-3), nothing for one that
+// only steadies the body (1).
+// Ratings are a guide from exercise anatomy and published EMG work, not a
+// measurement of any one person. Where studies show no real difference
+// (grip width on a lat pulldown), the ratings are the same on purpose.
+// Sources, in order: the hand-rated table below (machines and the common
+// lifts), then the exercise libraries' primary/secondary muscles, then the
+// name resolver (unranked: it can say which regions, not how much).
+// =================================================================
+const _EM_KEY = { lats:"back.lats", mid:"back.midback", traps:"back.traps", erect:"back.erectors", rear:"shoulders.reardelt",
+  quads:"legs.quads", add:"legs.adductors", hams:"legs.hams", calves:"legs.calves", gmax:"glutes.glutemax", gmed:"glutes.glutemed",
+  upch:"chest.upperchest", mich:"chest.midchest", loch:"chest.lowerchest", fdelt:"shoulders.frontdelt", sdelt:"shoulders.sidedelt",
+  bi:"arms.biceps", tri:"arms.triceps", fore:"arms.forearms", abs:"core.abs", obl:"core.obliques", deep:"core.deepcore" };
+// first match wins, so the specific names sit above the general ones
+const EMPH_RULES = [
+  /* core */
+  [/ab wheel|roll ?out/, "abs:5 deep:4 lats:2"],
+  [/side plank/, "obl:5 deep:3 gmed:2"],
+  [/plank|dead ?bug|hollow hold|bird ?dog/, "deep:5 abs:3 obl:2"],
+  [/pallof|anti ?rotation/, "deep:5 obl:4"],
+  [/russian twist|wood ?chop|rotary torso|torso rotation|oblique|side bend/, "obl:5 abs:2 deep:2"],
+  [/hanging (leg|knee)|leg raise|knee raise|toes to bar|captain/, "abs:5 obl:2 deep:2 fore:2"],
+  [/crunch|sit ?up| abs? (machine|curl)|abdominal/, "abs:5 obl:2"],
+  [/farmer|suitcase carry|loaded carry/, "fore:5 traps:4 deep:3 obl:2"],
+  /* legs and glutes */
+  [/leg extension|knee extension/, "quads:5"],
+  [/leg curl|hamstring curl|lying curl|seated curl machine/, "hams:5 calves:2"],
+  [/glute ham|nordic/, "hams:5 gmax:2 calves:2 erect:2"],
+  [/calf|calves|toe raise/, "calves:5"],
+  [/abduct|clam ?shell|monster walk|fire hydrant/, "gmed:5 gmax:2"],
+  [/adduct|copenhagen/, "add:5"],
+  [/hip thrust|glute bridge| bridge /, "gmax:5 hams:3 quads:2 erect:1"],
+  [/reverse hyper/, "gmax:5 hams:4 erect:4"],
+  [/back extension|hyperextension/, "erect:5 gmax:4 hams:4"],
+  [/pull ?through/, "gmax:5 hams:4 erect:2"],
+  [/good morning/, "hams:5 erect:4 gmax:4"],
+  [/(glute|cable|donkey|machine) kick ?back|donkey kick/, "gmax:5 hams:2"],
+  [/leg press/, "quads:5 gmax:4 add:2 hams:2 calves:1"],
+  [/sissy/, "quads:5"],
+  [/hack squat|pendulum|belt squat/, "quads:5 gmax:3 add:2 hams:1"],
+  [/lunge|split squat|bulgarian|step ?up/, "quads:5 gmax:4 add:2 hams:2 gmed:2 calves:1"],
+  [/front squat|goblet|zercher/, "quads:5 gmax:3 erect:3 deep:3 add:2"],
+  [/sumo squat|wide stance squat/, "quads:5 gmax:4 add:4 erect:2 hams:2"],
+  [/smith.*squat/, "quads:5 gmax:4 add:3 hams:2 erect:1"],
+  [/squat/, "quads:5 gmax:4 add:3 erect:3 hams:2 deep:2"],
+  [/romanian| rdl |stiff ?leg/, "hams:5 gmax:4 erect:4 fore:2 traps:2 lats:1"],
+  [/rack pull/, "erect:5 traps:4 gmax:4 hams:3 fore:3"],
+  [/sumo deadlift/, "gmax:5 quads:4 add:4 erect:4 hams:3 traps:3 fore:3"],
+  [/trap bar|hex bar/, "gmax:5 quads:4 erect:4 hams:3 traps:3 fore:3"],
+  [/deadlift/, "gmax:5 erect:5 hams:4 quads:3 traps:3 fore:3 lats:2"],
+  /* back */
+  [/face pull/, "rear:5 mid:4 traps:2 bi:1"],
+  [/reverse (pec|fly|flye)|rear delt|bent over (fly|flye|raise)/, "rear:5 mid:3 traps:2"],
+  [/shrug/, "traps:5 fore:2 mid:1"],
+  [/upright row/, "sdelt:5 traps:4 fdelt:2 bi:2 fore:1"],
+  [/straight ?arm|pullover/, "lats:5 tri:2 rear:2 abs:1"],
+  [/chin ?up/, "lats:5 bi:4 mid:3 rear:2 fore:2 deep:1"],
+  [/pull ?up|chest to bar/, "lats:5 mid:3 bi:3 rear:2 fore:2 deep:1"],
+  [/(reverse|underhand|supinated).*pull ?down|pull ?down.*(reverse|underhand|supinated)/, "lats:5 bi:4 mid:3 rear:2 fore:2"],
+  [/pull ?down/, "lats:5 mid:3 bi:3 rear:2 fore:2"],
+  [/high row/, "lats:5 mid:4 rear:3 bi:3 fore:2"],
+  [/(t bar|landmine|bent ?over|barbell|pendlay|meadows) rows?/, "mid:5 lats:4 erect:3 rear:3 bi:3 traps:2 fore:2"],
+  [/(dumbbell|db|single arm|one arm|kettlebell) rows?|rows?.*(single arm|one arm)/, "lats:5 mid:4 rear:3 bi:3 fore:2 obl:1"],
+  [/inverted row|ring row|trx row/, "mid:5 lats:4 rear:3 bi:3 deep:2"],
+  [/seated (cable )?rows?|cable rows?/, "mid:5 lats:4 rear:3 bi:3 fore:2 erect:2"],
+  [/(machine|chest supported|iso|low|hammer strength|plate loaded) rows?| rows? machine/, "mid:5 lats:4 rear:3 bi:3 fore:2"],
+  /* chest */
+  [/close ?grip bench/, "tri:5 mich:4 fdelt:3"],
+  [/incline.*(fly|flye)|low to high/, "upch:5 mich:3 fdelt:2"],
+  [/decline.*(fly|flye)|high to low/, "loch:5 mich:3 fdelt:2"],
+  [/pec deck|chest fly|cable fly|crossover| flye? | flyes? /, "mich:5 upch:2 loch:2 fdelt:2"],
+  [/incline.*(press|bench)|(press|bench).*incline/, "upch:5 fdelt:4 mich:3 tri:3"],
+  [/decline.*(press|bench)|(press|bench).*decline/, "loch:5 mich:4 tri:3 fdelt:2"],
+  [/bench press|chest press|floor press|db bench|dumbbell bench| bench /, "mich:5 loch:3 tri:3 fdelt:3 upch:2"],
+  [/push ?up/, "mich:5 tri:3 fdelt:3 loch:2 upch:2 deep:2"],
+  [/(tricep|bench) dips?/, "tri:5 fdelt:2 loch:2"],
+  [/ dips? /, "tri:5 loch:4 fdelt:3 mich:2"],
+  /* shoulders */
+  [/landmine press/, "fdelt:5 upch:3 tri:3 sdelt:2 deep:2"],
+  [/shoulder press|overhead press|military|arnold| ohp |strict press|push press|z press/, "fdelt:5 sdelt:3 tri:3 traps:2 upch:1"],
+  [/lateral raise|side raise|lateral delt/, "sdelt:5 fdelt:2 traps:2"],
+  [/front raise/, "fdelt:5 sdelt:2 upch:2"],
+  /* arms */
+  [/wrist curl|wrist roller/, "fore:5"],
+  [/reverse curl/, "fore:5 bi:3"],
+  [/hammer curl/, "bi:4 fore:4"],
+  [/tricep|pushdown|push down|skull|overhead extension|jm press/, "tri:5"],
+  [/curl/, "bi:5 fore:2"],
+];
+const _EM_RULES = EMPH_RULES.map(([re, spec]) => { const lv = {}; spec.split(" ").forEach(t => { const [k, v] = t.split(":"); lv[_EM_KEY[k]] = +v; }); return [re, lv]; });
+// library muscle names -> our regions. null = no region of ours (hip flexors, rotator cuff, neck).
+const _EM_REPDB = { latissimus_dorsi:"back.lats", teres_major:"back.lats", rhomboids:"back.midback", erector_spinae:"back.erectors",
+  posterior_deltoid:"shoulders.reardelt", anterior_deltoid:"shoulders.frontdelt", lateral_deltoid:"shoulders.sidedelt",
+  biceps_brachii:"arms.biceps", brachialis:"arms.biceps", brachioradialis:"arms.forearms", forearm_flexors:"arms.forearms", forearm_extensors:"arms.forearms", triceps_brachii:"arms.triceps",
+  rectus_abdominis:"core.abs", obliques:"core.obliques", transverse_abdominis:"core.deepcore",
+  gluteus_maximus:"glutes.glutemax", gluteus_medius:"glutes.glutemed", gluteus_minimus:"glutes.glutemed", abductors:"glutes.glutemed",
+  quadriceps:"legs.quads", hamstrings:"legs.hams", gastrocnemius:"legs.calves", soleus:"legs.calves", adductors:"legs.adductors" };
+const _EM_EXDB = { lats:"back.lats", "middle back":"back.midback", "lower back":"back.erectors", biceps:"arms.biceps", triceps:"arms.triceps", forearms:"arms.forearms",
+  abdominals:"core.abs", glutes:"glutes.glutemax", abductors:"glutes.glutemed", adductors:"legs.adductors", quadriceps:"legs.quads", hamstrings:"legs.hams", calves:"legs.calves" };
+function _emRegion(muscle, n, table){
+  if(table[muscle]) return table[muscle];
+  if(muscle === "pectoralis_major" || muscle === "chest") return /incline|low to high/.test(n) ? "chest.upperchest" : /decline| dips? |high to low/.test(n) ? "chest.lowerchest" : "chest.midchest";
+  if(muscle === "trapezius" || muscle === "traps") return /shrug|upright|carry|rack pull|high pull|clean|snatch|deadlift|farmer/.test(n) ? "back.traps" : "back.midback";
+  if(muscle === "shoulders") return /row|pull|chin|rear|reverse|face/.test(n) ? "shoulders.reardelt" : /lateral|side|upright/.test(n) ? "shoulders.sidedelt" : "shoulders.frontdelt";
+  return null;
+}
+const _emCache = {};
+// -> { levels:{regionId:1..5}, src:"rated"|"library"|"name"|"none", ranked:boolean }
+function emphasisForExercise(name){
+  const raw = (name || "").toLowerCase().trim();
+  if(_emCache[raw]) return _emCache[raw];
+  const n = " " + raw.replace(/[-_\/,+()]+/g, " ").replace(/\s+/g, " ").trim() + " ";
+  let out = null;
+  if(raw && !/ rower | rowing | row erg | erg /.test(n)){
+    for(const [re, lv] of _EM_RULES){ if(re.test(n)){ out = { levels: Object.assign({}, lv), src: "rated", ranked: true }; break; } }
+  }
+  if(!out && raw){
+    const lib = [[typeof repdbGet === "function" ? repdbGet(raw) : null, _EM_REPDB], [typeof exdbGet === "function" ? exdbGet(raw) : null, _EM_EXDB]];
+    for(const [x, table] of lib){
+      if(!x || x.c === "stretching") continue;
+      const lv = {}; let first = true;
+      (x.p || []).forEach(m => { const r = _emRegion(m, n, table); if(r && !lv[r]){ lv[r] = first ? 5 : 4; first = false; } });
+      (x.s || []).forEach(m => { const r = _emRegion(m, n, table); if(r && !lv[r]) lv[r] = 2; });
+      if(Object.keys(lv).length){ out = { levels: lv, src: "library", ranked: true }; break; }
+    }
+  }
+  if(!out){
+    const lv = {}; let ids = []; try{ ids = subMusclesForExercise(name) || []; }catch(e){ ids = []; }
+    ids.forEach(id => { if(id !== "back.reardelt") lv[id] = 4; });
+    out = { levels: lv, src: ids.length ? "name" : "none", ranked: false };
+  }
+  // rear delts are listed under both back and shoulders in the coverage card
+  if(out.levels["shoulders.reardelt"]) out.levels["back.reardelt"] = out.levels["shoulders.reardelt"];
+  return (_emCache[raw] = out);
+}
+// how much of a set a region gets from one set of the lift
+function emphCredit(level){ return level >= 4 ? 1 : level >= 2 ? 0.5 : 0; }
+// { part: credit } — a part gets the largest credit among its regions, so one set never counts twice for "back"
+function partCreditsForExercise(name){
+  const lv = emphasisForExercise(name).levels, out = {};
+  Object.keys(lv).forEach(id => { if(id === "back.reardelt") return; const p = id.split(".")[0], c = emphCredit(lv[id]); if(c > (out[p] || 0)) out[p] = c; });
+  if(!Object.keys(out).length) (partsForExercise(name) || []).forEach(p => { out[p] = 1; });
+  return out;
+}
+const _fmtSets = (x) => { const r = Math.round(x * 2) / 2; return r % 1 ? (Math.floor(r) ? Math.floor(r) + "½" : "½") : String(r); };
+// "assisting" is drawn as stripes of the accent over the figure colour: reads in every theme, never grey
+const _emHatch = (id, vb) => { const u = Math.max(6, Math.round((+String(vb).split(" ")[2] || 700) / 60)); return `<defs><pattern id="${id}" width="${u}" height="${u}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${u}" height="${u}" fill="${TC.fig}"/><rect width="${u / 2}" height="${u}" fill="${TC.acc}"/></pattern></defs>`; };
+const _emSwatch = () => `background:repeating-linear-gradient(45deg, ${TC.acc} 0 2.5px, ${TC.fig} 2.5px 5px)`;
+const EMPH_WORD = { 5:"Main target", 4:"Primary", 3:"Secondary", 2:"Secondary", 1:"Light" };
+// two small figures (front, back) with one lift's muscles filled by emphasis
+function _emphFigure(levels){
+  const sex = ((state.ui || {}).mmSex) || (profileSex() === "male" ? "male" : "female");
+  const slugLv = {}; Object.keys(SLUG_REGIONS).forEach(slug => { const m = Math.max(0, ...SLUG_REGIONS[slug].map(r => levels[r] || 0)); if(m) slugLv[slug] = m; });
+  if(slugLv.quadriceps) slugLv.knees = slugLv.quadriceps;
+  return ["front", "back"].map(side => { const fig = window.BODYFIG && window.BODYFIG[sex] && window.BODYFIG[sex][side]; if(!fig) return "";
+    const shapes = fig.p.map(([part, slug, ds]) => ds.map(d => { if(!part) return `<path class="mm-b ${slug === "hair" ? "mm-hair" : ""}" d="${d}"/>`;
+      const l = slugLv[slug] || 0; return `<path class="mm-m" d="${d}" fill="${l >= 4 ? TC.acc : l >= 2 ? `url(#emH${side})` : TC.fig}"/>`; }).join("")).join("");
+    return `<svg class="mm-svg em-fig" viewBox="${fig.vb}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${side} of body">${_emHatch("emH" + side, fig.vb)}<path class="mm-o" d="${fig.o}"/>${shapes}</svg>`; }).join("");
+}
+// the panel on a lift's page: every region the lift works, how much, and what a set counts for
+function emphasisPanelHtml(name){
+  const em = emphasisForExercise(name);
+  const rows = Object.keys(em.levels).filter(id => id !== "back.reardelt").map(id => ({ id, level: em.levels[id], label: subLabel(id) })).sort((a, b) => b.level - a.level);
+  if(!rows.length) return "";
+  const cap = (t) => t.replace(/^./, c => c.toUpperCase());
+  const bars = (l) => `<i class="em-bars" aria-hidden="true">${[1,2,3,4,5].map(k => `<u class="${k <= l ? "on" : ""}"></u>`).join("")}</i>`;
+  const list = em.ranked
+    ? rows.map(r => { const c = emphCredit(r.level); return `<div class="em-row"><b>${escape(cap(r.label))}</b>${bars(r.level)}<span>${EMPH_WORD[r.level]}</span><em>${c === 1 ? "1 set" : c ? "½ set" : "0"}</em></div>`; }).join("")
+    : rows.map(r => `<div class="em-row"><b>${escape(cap(r.label))}</b><span>Worked</span><em>1 set</em></div>`).join("");
+  const note = em.src === "rated" ? "Each set you log counts as 1 set for main and primary muscles, half a set for secondary, and nothing for light. A guide from exercise anatomy and muscle-activity studies, not a measurement of you."
+    : em.src === "library" ? "Primary and secondary muscles come from the exercise library. Each set counts as 1 set for primary muscles and half a set for secondary."
+    : "Worked out from the lift's name, so there is no ranking yet. Each set counts as 1 set for every muscle listed.";
+  return `<div class="em-panel"><div class="lf-h">Muscles worked</div>
+    <div class="em-body"><div class="em-figs">${_emphFigure(em.levels)}</div><div class="em-list">${list}</div></div>
+    <div class="mm-legend em-legend"><span><i style="background:${TC.acc}"></i>Main and primary</span><span><i style="${_emSwatch()}"></i>Secondary</span></div>
+    <p class="em-note">${note}</p></div>`;
+}
+
+
 // Every logged lift in a date range, resolved to regions.
 // Returns { subs:{id:{sets,vol,names:Set}}, parts:{part:{sets,vol,subs:Set}}, vague:[names] }
 function subCoverageForRange(startKey, endKey){
@@ -12257,24 +12453,28 @@ function subCoverageForRange(startKey, endKey){
       if(!nm) return;
       const sets = s.sets || 1;
       const vol  = (s.weight||0) * (s.reps||0) * sets;
-      const ids  = subMusclesForExercise(nm);
+      const lv   = emphasisForExercise(nm).levels;
+      const ids  = Object.keys(lv).filter(id => emphCredit(lv[id]) > 0);
+      const pc   = partCreditsForExercise(nm);
       if(!ids.length){
         // Not resolvable to a region — still credit the parent part if we can.
-        const pp = partsForExercise(nm);
-        if(!pp.length){ vague.push(nm); return; }
-        pp.forEach(p => {
+        if(!Object.keys(pc).length){ vague.push(nm); return; }
+        Object.keys(pc).forEach(p => {
           if(!parts[p]) parts[p] = { sets:0, vol:0, subs:new Set(), unresolved:0 };
           parts[p].sets += sets; parts[p].vol += vol; parts[p].unresolved++;
         });
         return;
       }
+      // v68: a set counts in full for a muscle trained directly, half for one that assists
       ids.forEach(id => {
-        const p = id.split(".")[0];
-        if(!subs[id]) subs[id] = { sets:0, vol:0, names:new Set() };
-        subs[id].sets += sets; subs[id].vol += vol; subs[id].names.add(nm);
+        const p = id.split(".")[0], c = emphCredit(lv[id]);
+        if(!subs[id]) subs[id] = { sets:0, direct:0, vol:0, names:new Set() };
+        subs[id].sets += sets * c; subs[id].vol += vol * c; subs[id].names.add(nm);
+        if(c === 1) subs[id].direct += sets;
         if(!parts[p]) parts[p] = { sets:0, vol:0, subs:new Set(), unresolved:0 };
-        parts[p].sets += sets; parts[p].vol += vol; parts[p].subs.add(id);
+        parts[p].subs.add(id);
       });
+      Object.keys(pc).forEach(p => { if(parts[p]){ parts[p].sets += sets * pc[p]; parts[p].vol += vol * pc[p]; } });
     });
   });
   return { subs, parts, vague };
@@ -12311,7 +12511,7 @@ function subMuscleGaps(scope){
     if(k < start90) return;
     ((state.days[k] || {}).sessions || []).forEach(s => {
       if(s.type === "cardio") return;
-      subMusclesForExercise(s.name || "").forEach(id => { lastHit[id] = k; });
+      { const lv = emphasisForExercise(s.name || "").levels; Object.keys(lv).forEach(id => { if(emphCredit(lv[id]) === 1) lastHit[id] = k; }); }
     });
   });
   const daysAgo = (k) => k ? Math.round((new Date(todayKey()) - new Date(k)) / 86400000) : null;
@@ -12321,7 +12521,7 @@ function subMuscleGaps(scope){
     const pInfo = cov.parts[part];
     if(!pInfo || pInfo.sets === 0) return;             // part not trained in window — not a "gap", just a rest
     const all = SUB_MUSCLES[part].map(r => part + "." + r[0]);
-    const hit = all.filter(id => cov.subs[id] && cov.subs[id].sets > 0);
+    const hit = all.filter(id => cov.subs[id] && cov.subs[id].direct > 0);   // v68: only direct work clears a gap
     const missing = all.filter(id => !hit.includes(id));
     report.push({
       part,
@@ -12329,7 +12529,7 @@ function subMuscleGaps(scope){
       vol: pInfo.vol,
       unresolved: pInfo.unresolved || 0,
       hit: hit.map(id => ({ id, label: subLabel(id), sets: cov.subs[id].sets, names: Array.from(cov.subs[id].names) })),
-      missing: missing.map(id => ({ id, label: subLabel(id), fix: SUB_FIX[id] || "", stale: daysAgo(lastHit[id]) })),
+      missing: missing.map(id => ({ id, label: subLabel(id), fix: SUB_FIX[id] || "", stale: daysAgo(lastHit[id]), assist: cov.subs[id] ? cov.subs[id].sets : 0 })),
     });
   });
   report.sort((a,b) => b.sets - a.sets);
@@ -12340,7 +12540,7 @@ function subMuscleGaps(scope){
     const now  = subCoverageForRange(weeks[0].startKey, weeks[0].endKey);
     const back = subCoverageForRange(weeks[3].startKey, weeks[1].endKey);
     Object.keys(back.subs).forEach(id => {
-      if(now.subs[id]) return;
+      if(!back.subs[id].direct || (now.subs[id] && now.subs[id].direct)) return;
       const part = id.split(".")[0];
       if(!now.parts[part]) return;                     // whole part is resting — fine
       dropped.push({ id, label: subLabel(id), part, weeksSets: back.subs[id].sets, fix: SUB_FIX[id] || "", stale: daysAgo(lastHit[id]) });
@@ -12367,18 +12567,18 @@ function renderSubMuscles(){
     return;
   }
 
-  let html = `<div class="bp-lead">Every lift you logged, resolved down to the region it actually trains — so a back day that skipped your lower back shows up as a gap, not a checkmark.</div>`
+  let html = `<div class="bp-lead">Every lift you logged, resolved down to the region it actually trains. A set counts in full for a muscle the lift trains directly and as half a set for one that assists, so a back day that skipped your lower back shows up as a gap.</div>`
     + data.report.map(r => {
-    const chips = r.hit.map(h => `<span class="sm-chip on" title="${escape(h.names.join(", "))}">${escape(h.label)} <i>${h.sets}</i></span>`).join("")
+    const chips = r.hit.map(h => `<span class="sm-chip on" title="${escape(h.names.join(", "))}">${escape(h.label)} <i>${_fmtSets(h.sets)}</i></span>`).join("")
       + r.missing.map(m => `<span class="sm-chip off">${escape(m.label)}</span>`).join("");
     const gaps = r.missing.length
       ? `<div class="sm-gap"><b>Missing:</b> ${r.missing.map(m =>
-          `${escape(m.label)}${m.stale != null ? ` <i>(${m.stale}d ago)</i>` : ` <i>(never logged)</i>`}`).join(", ")}
+          `${escape(m.label)}${m.assist ? ` <i>(no direct work, ${_fmtSets(m.assist)} sets as a helper)</i>` : m.stale != null ? ` <i>(${m.stale}d ago)</i>` : ` <i>(never logged)</i>`}`).join(", ")}
           <div class="sm-fix">Fix it: ${r.missing.slice(0,2).map(m => escape(m.fix)).filter(Boolean).join(" · ")}</div>
         </div>`
       : `<div class="sm-full">Full coverage — every region of ${r.part} got work.</div>`;
     return `<div class="sm-part">
-      <div class="sm-head"><span class="sm-name">${escape(r.part)}</span><span class="sm-sets">${r.sets} sets</span></div>
+      <div class="sm-head"><span class="sm-name">${escape(r.part)}</span><span class="sm-sets">${_fmtSets(r.sets)} sets</span></div>
       <div class="sm-chips">${chips}</div>
       ${gaps}
     </div>`;
@@ -12388,7 +12588,7 @@ function renderSubMuscles(){
     html += `<div class="sm-part sm-drop">
       <div class="sm-head"><span class="sm-name">Dropped this week</span><span class="sm-sets">vs last 3 weeks</span></div>
       <div class="sm-gap">${data.dropped.slice(0,5).map(d =>
-        `<div>${escape(d.label)} — trained ${d.weeksSets} sets in the last 3 weeks, nothing this week. <i>${escape(d.fix)}</i></div>`).join("")}</div>
+        `<div>${escape(d.label)} — trained ${_fmtSets(d.weeksSets)} sets in the last 3 weeks, nothing this week. <i>${escape(d.fix)}</i></div>`).join("")}</div>
     </div>`;
   }
   if(data.vague.length){
@@ -15089,6 +15289,10 @@ window.__bermo = {
   readHeightField,
   parseHealthNote,
   subMusclesForExercise,
+  emphasisForExercise,
+  emphCredit,
+  partCreditsForExercise,
+  subCoverageForRange,
   whyTags,
   foodTags,
   _pearson,

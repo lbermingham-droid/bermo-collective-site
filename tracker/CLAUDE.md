@@ -1,7 +1,7 @@
 # BERMO Tracker — handoff for the next Claude
 
 Read this whole file before touching anything. It is the current truth as of
-**v67** (Dec 1, 2026). The long chronological record of every build, bug and
+**v68** (Dec 11, 2026). The long chronological record of every build, bug and
 lesson is in `tracker/docs/HISTORY.md`; read it when you need the *why*
 behind a rule. Where the two disagree, **this file wins**.
 
@@ -146,7 +146,7 @@ spreadsheet are what it replaces.
 
 ---
 
-## 3. The product today (v67)
+## 3. The product today (v68)
 
 Single-page web app at `/tracker/` inside her marketing-site repo, deployed
 on Netlify, installable on iPhone as a PWA. Deliberately not linked from
@@ -443,6 +443,23 @@ ring, clamps) + orphan sweep · v55 ChatGPT API · v56/v58 Coach hub · v57
 setup wizard · v59–v63 body figure, This workout, Add one more · v64 demo
 mode · v65 native look, one accent, dead-CSS sweep (271 rules) · **v66
 colour options (four themes, colours moved to variables / `TC`)** ·
-**v67 Night theme uses cobalt instead of violet.**
+**v67 Night theme uses cobalt instead of violet..** ·
+**v68 muscle emphasis per lift (see below).**
+
+### Muscle emphasis (v68)
+`emphasisForExercise(name)` gives every lift a 1-5 rating per region
+(5 main target, 4 primary, 2-3 secondary, 1 light). Sources in order: the
+hand-rated `EMPH_RULES` table (specific names above general ones, first
+match wins), then RepDB / free-exercise-db primary and secondary muscles,
+then the name resolver (unranked). `emphCredit`: 4-5 = 1 set, 2-3 = half a
+set, 1 = nothing. Everything that counts muscle work goes through it:
+`subCoverageForRange`, `bodyPartTrends`, the body figure (solid = trained
+directly, stripes = assisted), Recovery (direct work only) and gaps (only
+direct work clears a gap). A part takes the largest credit among its
+regions, so one set never counts twice. The lift page shows the panel
+(`emphasisPanelHtml`). Rules: ratings are a guide, and the app says so; where
+studies show no real difference (grip width on a pulldown) the ratings are
+equal on purpose; never show "assisted" as a faded or grey fill, use the
+stripe pattern; no equipment brand names in lift names or copy.
 
 Full detail: `tracker/docs/HISTORY.md`.

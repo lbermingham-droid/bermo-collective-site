@@ -86,23 +86,20 @@ const BlueLogo: React.FC<{ kind?: LogoKind; w?: number }> = ({ kind = "blue", w 
   : <Img src={staticFile(`site/bermo-logo-${kind}.png`)} style={{ position: "absolute", left: PAD, top: TOP, width: w }} />;
 // White logo, bottom centre, 120 px up from the bottom edge of the frame.
 const FootLogo: React.FC = () => <Img src={staticFile("site/bermo-logo-white.png")} style={{ position: "absolute", left: (1080 - 230) / 2, top: 1920 - PAD - 81, width: 230 }} />;
-// A: moody colour photo, tall condensed headline, centred under the phone.
+// The photo is scaled up a touch from the bottom so the phone sits higher and the caption can be huge.
+const HandPhoto: React.FC<{ src: string }> = ({ src }) => <Img src={staticFile(src)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", transform: "scale(1.08)", transformOrigin: "40% 100%" }} />;
+const BOOM = ["Group rates", "with a", "personal", "training", "experience."];
+const Boom: React.FC<{ key2?: string }> = ({ key2 = "#fff" }) =>
+  <div style={{ position: "absolute", left: PAD, right: PAD, top: 872, textAlign: "center", fontFamily: "Anton", fontSize: 168, lineHeight: "152px", color: "#fff", textTransform: "uppercase", whiteSpace: "nowrap" }}>
+    <style>{adFonts}</style>
+    {BOOM.map((t, i) => <div key={i} style={{ color: i === 2 || i === 3 ? key2 : "#fff" }}>{t}</div>)}
+  </div>;
+const SHADE = "linear-gradient(180deg, rgba(0,0,0,.15) 0%, rgba(0,0,0,0) 25%, rgba(0,0,0,0) 40%, rgba(0,0,0,.78) 56%, rgba(0,0,0,.88) 100%)";
+// A: colour photo, "personal training" in yellow.
 export const CoverHandA: React.FC = () => <AbsoluteFill style={{ background: "#000" }}>
-  <style>{adFonts}</style>
-  <Photo src="clips/cover-hand.jpg" />
-  <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,.2) 0%, rgba(0,0,0,0) 28%, rgba(0,0,0,0) 46%, rgba(0,0,0,.8) 64%, rgba(0,0,0,.9) 100%)" }} />
-  <div style={{ position: "absolute", left: PAD, right: PAD, top: 1040, textAlign: "center", fontFamily: "Anton", fontSize: 108, lineHeight: "106px", color: "#fff", textTransform: "uppercase", whiteSpace: "nowrap" }}>
-    <div>Group rates with a</div><div style={{ color: ACC }}>personal training</div><div>experience.</div>
-  </div>
-  <FootLogo />
+  <HandPhoto src="clips/cover-hand.jpg" /><AbsoluteFill style={{ background: SHADE }} /><Boom key2={ACC} /><FootLogo />
 </AbsoluteFill>;
-// B: black and white photo, the app the only colour, wide heavy caps, centred.
+// B: black and white photo, the app the only colour.
 export const CoverHandB: React.FC = () => <AbsoluteFill style={{ background: "#000" }}>
-  <style>{adFonts}</style>
-  <Photo src="clips/cover-hand-bw.jpg" />
-  <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,0) 46%, rgba(0,0,0,.6) 66%, rgba(0,0,0,.75) 100%)" }} />
-  <div style={{ position: "absolute", left: PAD, right: PAD, top: 1040, textAlign: "center", fontFamily: "Anton", fontSize: 108, lineHeight: "106px", color: "#fff", textTransform: "uppercase", whiteSpace: "nowrap" }}>
-    <div>Group rates with a</div><div>personal training</div><div>experience.</div>
-  </div>
-  <FootLogo />
+  <HandPhoto src="clips/cover-hand-bw.jpg" /><AbsoluteFill style={{ background: SHADE }} /><Boom /><FootLogo />
 </AbsoluteFill>;

@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Img, staticFile } from "remotion";
+import { AbsoluteFill, Img, staticFile, delayRender, continueRender } from "remotion";
 import { Phone, Clip } from "./Insta";
 import { fontFace as adFonts } from "./Ad";
 
@@ -104,16 +104,39 @@ export const CoverHandB: React.FC = () => <AbsoluteFill style={{ background: "#0
   <HandPhoto src="clips/cover-hand-bw.jpg" /><AbsoluteFill style={{ background: SHADE }} /><Boom /><FootLogo />
 </AbsoluteFill>;
 
-// C: the chosen cover. Three-line headline, "personal training" in ice mint, and a darker,
-// cooler grade on the photo, done in scripts/cover-hand.py so the app screen keeps its colour.
+// C: the chosen cover. "personal training" in ice mint; the photo's darker, cooler grade is
+// done in scripts/cover-hand.py so the app screen keeps its colour.
+// The headline is set at 100 px, measured, then scaled to fill the 840 x 450 box under the phone,
+// so any font can be tried with --props='{"font":"barlowc"}'. In `lines`, text after | is mint.
 const MINT = "#A4F4D4";
-export const CoverHandC: React.FC = () => <AbsoluteFill style={{ background: "#000" }}>
-  <style>{adFonts}</style>
-  <Photo src="clips/cover-hand-dark.jpg" />
-  <AbsoluteFill style={{ background: "radial-gradient(ellipse 75% 55% at 40% 38%, rgba(0,0,0,0) 30%, rgba(0,0,0,.55) 100%)" }} />
-  <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,.3) 0%, rgba(0,0,0,0) 28%, rgba(0,0,0,0) 46%, rgba(0,0,0,.8) 64%, rgba(0,0,0,.92) 100%)" }} />
-  <div style={{ position: "absolute", left: PAD, right: PAD, top: 1040, textAlign: "center", fontFamily: "Anton", fontSize: 108, lineHeight: "106px", color: "#fff", textTransform: "uppercase", whiteSpace: "nowrap" }}>
-    <div>Group rates with a</div><div style={{ color: MINT }}>personal training</div><div>experience.</div>
-  </div>
-  <FootLogo />
-</AbsoluteFill>;
+const L3 = ["Group rates with a", "|personal training", "experience."], L4 = ["Group rates", "with a |personal", "|training", "experience."];
+export const COVER_FONTS: Record<string, { file: string; italic?: boolean; lines: string[]; lh: number; ls?: number }> = {
+  anton: { file: "anton", lines: L3, lh: 0.98 },
+  barlowc: { file: "barlowc", italic: true, lines: L3, lh: 0.9 },
+  bigsh: { file: "bigsh", lines: L3, lh: 0.92 },
+  bebas: { file: "bebas", lines: L3, lh: 0.9 },
+  sairaxc: { file: "sairaxc", lines: L3, lh: 0.94 },
+  kanit: { file: "kanit", italic: true, lines: L4, lh: 0.9, ls: -2 },
+  archivoi: { file: "archivoi", italic: true, lines: L4, lh: 0.94, ls: -3 },
+};
+export const CoverHandC: React.FC<{ font?: string }> = ({ font = "anton" }) => {
+  const f = COVER_FONTS[font] ?? COVER_FONTS.anton;
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [k, setK] = React.useState(0);
+  const [h] = React.useState(() => delayRender("fit headline"));
+  React.useEffect(() => { (document as any).fonts.load(`${f.italic ? "italic " : ""}900 100px CoverFont`).then(() => (document as any).fonts.ready).then(() => {
+    const el = ref.current!; setK(Math.min(840 / el.offsetWidth, 450 / el.offsetHeight)); continueRender(h);
+  }); }, []);
+  return <AbsoluteFill style={{ background: "#000" }}>
+    <style>{`@font-face{font-family:CoverFont;font-weight:900;font-style:${f.italic ? "italic" : "normal"};src:url(${staticFile(`fonts/${f.file}.woff2`)}) format("woff2")}`}</style>
+    <Photo src="clips/cover-hand-dark.jpg" />
+    <AbsoluteFill style={{ background: "radial-gradient(ellipse 75% 55% at 40% 38%, rgba(0,0,0,0) 30%, rgba(0,0,0,.55) 100%)" }} />
+    <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,.3) 0%, rgba(0,0,0,0) 28%, rgba(0,0,0,0) 46%, rgba(0,0,0,.8) 64%, rgba(0,0,0,.92) 100%)" }} />
+    <div style={{ position: "absolute", left: PAD, width: 840, top: 990, height: 450, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div ref={ref} style={{ flex: "none", transform: `scale(${k})`, textAlign: "center", fontFamily: "CoverFont", fontWeight: 900, fontStyle: f.italic ? "italic" : "normal", fontSize: 100, lineHeight: f.lh, letterSpacing: f.ls ?? 0, color: "#fff", textTransform: "uppercase", whiteSpace: "nowrap", padding: "0 6px" }}>
+        {f.lines.map((t, i) => { const [a, b] = t.includes("|") ? t.split("|") : [t, ""]; return <div key={i}>{a}<span style={{ color: MINT }}>{b}</span></div>; })}
+      </div>
+    </div>
+    <FootLogo />
+  </AbsoluteFill>;
+};

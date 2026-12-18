@@ -119,7 +119,7 @@ export const COVER_FONTS: Record<string, { file: string; italic?: boolean; lines
   kanit: { file: "kanit", italic: true, lines: L4, lh: 0.9, ls: -2 },
   archivoi: { file: "archivoi", italic: true, lines: L4, lh: 0.94, ls: -3 },
 };
-export const CoverHandC: React.FC<{ font?: string }> = ({ font = "anton" }) => {
+export const CoverHandC: React.FC<{ font?: string }> = ({ font = "archivoi" }) => {
   const f = COVER_FONTS[font] ?? COVER_FONTS.anton;
   const ref = React.useRef<HTMLDivElement>(null);
   const [k, setK] = React.useState(0);
@@ -132,7 +132,7 @@ export const CoverHandC: React.FC<{ font?: string }> = ({ font = "anton" }) => {
     <Photo src="clips/cover-hand-dark.jpg" />
     <AbsoluteFill style={{ background: "radial-gradient(ellipse 75% 55% at 40% 38%, rgba(0,0,0,0) 30%, rgba(0,0,0,.55) 100%)" }} />
     <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,.3) 0%, rgba(0,0,0,0) 28%, rgba(0,0,0,0) 46%, rgba(0,0,0,.8) 64%, rgba(0,0,0,.92) 100%)" }} />
-    <div style={{ position: "absolute", left: PAD, width: 840, top: 990, height: 450, display: "flex", alignItems: "center", justifyContent: "center" }}>
+    <div style={{ position: "absolute", left: PAD, width: 840, top: 910, height: 450, display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div ref={ref} style={{ flex: "none", transform: `scale(${k})`, textAlign: "center", fontFamily: "CoverFont", fontWeight: 900, fontStyle: f.italic ? "italic" : "normal", fontSize: 100, lineHeight: f.lh, letterSpacing: f.ls ?? 0, color: "#fff", textTransform: "uppercase", whiteSpace: "nowrap", padding: "0 6px" }}>
         {f.lines.map((t, i) => { const [a, b] = t.includes("|") ? t.split("|") : [t, ""]; return <div key={i}>{a}<span style={{ color: MINT }}>{b}</span></div>; })}
       </div>

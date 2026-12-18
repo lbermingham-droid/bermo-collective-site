@@ -84,8 +84,8 @@ export type LogoKind = "blue" | "white" | "label";
 const BlueLogo: React.FC<{ kind?: LogoKind; w?: number }> = ({ kind = "blue", w = 250 }) => kind === "label"
   ? <div style={{ position: "absolute", left: PAD, top: TOP, background: "#fff", borderRadius: 16, padding: "16px 22px 14px" }}><Img src={staticFile("site/bermo-logo-blue.png")} style={{ display: "block", width: w - 44 }} /></div>
   : <Img src={staticFile(`site/bermo-logo-${kind}.png`)} style={{ position: "absolute", left: PAD, top: TOP, width: w }} />;
-// White logo, bottom centre, sitting on the y 1560 line (120 px inside the grid crop).
-const FootLogo: React.FC = () => <Img src={staticFile("site/bermo-logo-white.png")} style={{ position: "absolute", left: (1080 - 230) / 2, top: 1560 - 81, width: 230 }} />;
+// White logo, bottom centre, 120 px up from the bottom edge of the frame.
+const FootLogo: React.FC = () => <Img src={staticFile("site/bermo-logo-white.png")} style={{ position: "absolute", left: (1080 - 230) / 2, top: 1920 - PAD - 81, width: 230 }} />;
 // A: moody colour photo, tall condensed headline, centred under the phone.
 export const CoverHandA: React.FC = () => <AbsoluteFill style={{ background: "#000" }}>
   <style>{adFonts}</style>
@@ -101,8 +101,8 @@ export const CoverHandB: React.FC = () => <AbsoluteFill style={{ background: "#0
   <style>{wide}</style>
   <Photo src="clips/cover-hand-bw.jpg" />
   <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,0) 46%, rgba(0,0,0,.6) 66%, rgba(0,0,0,.75) 100%)" }} />
-  <div style={{ position: "absolute", left: PAD, right: PAD, top: 1010, textAlign: "center", fontFamily: "ArchivoWide", fontWeight: 900, color: "#fff", textTransform: "uppercase", whiteSpace: "nowrap" }}>
-    {["Group rates", "with a", "personal", "training", "experience."].map((t, i) => <div key={i} style={{ fontSize: 88, lineHeight: "84px", letterSpacing: -2.5 }}>{t}</div>)}
+  <div style={{ position: "absolute", left: PAD, right: PAD, top: 1090, textAlign: "center", fontFamily: "ArchivoWide", fontWeight: 900, color: "#fff", textTransform: "uppercase", whiteSpace: "nowrap" }}>
+    {["Group rates with a", "personal training", "experience."].map((t, i) => <div key={i} style={{ fontSize: 55, lineHeight: "60px", letterSpacing: -1.2 }}>{t}</div>)}
   </div>
   <FootLogo />
 </AbsoluteFill>;

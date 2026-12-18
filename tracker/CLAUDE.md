@@ -38,6 +38,8 @@ git push origin claude/fix-links-quick-log-4saeO:claude/nutrition-fitness-tracke
 
 - Preview (send this link in **every** reply):
   `https://deploy-preview-1--quiet-youtiao-0e2544.netlify.app/tracker/`
+  (v68 until the accounts branch is merged). The v69 build with accounts
+  is at `https://bermo-tracker.vercel.app/tracker/`.
 - Netlify rebuilds about 60 s after a push.
 - Playwright + Chromium are preinstalled in the cloud container
   (`executablePath: "/opt/pw-browsers/chromium"`). Do not run
@@ -57,7 +59,8 @@ git push origin claude/fix-links-quick-log-4saeO:claude/nutrition-fitness-tracke
 | Her site redesign | Lives in a DIFFERENT folder/repo and is published to this same Netlify project as the alias `bermo-site--quiet-youtiao-0e2544.netlify.app` (a manual deploy; there is no `bermo-site` branch here). Her rule: nothing goes live until the whole redesign is done. |
 | Accounts branch | `claude/accounts-and-gyms` (Dec 18, 2026): v69, accounts + gyms + sync + the weekly health check. Branched from the deploy branch at v68. **Not merged into the source-of-truth branch yet**, so the Netlify preview is still v68. Merge it into the source of truth when she has tried it; nothing else is needed to switch it on because accounts stay OFF until `cloud-config.js` is filled in. |
 | Supabase | Project to be named `bermo-tracker` (not created yet). Her CRM is a different project in the same account. |
-| Vercel | See §12 "Hosting". Team `bermo-s-projects`. |
+| Vercel | Project `bermo-tracker` (team `bermo-s-projects`), live at **https://bermo-tracker.vercel.app/tracker/** since Dec 18, 2026 (v69, accounts off). Hosts only `tracker/`. Not connected to GitHub: it changes only when someone runs `vercel deploy --prod` from her Mac. See §12 "Hosting". |
+| Pushing from her Mac | As of Dec 18, 2026 her Mac has no GitHub sign-in for this repo, so `git push` is refused there and commit `2d40ff70` (v69) exists only in the local clone. Until that is set up, the accounts branch is NOT on GitHub. A local `pre-push` hook in that clone refuses pushes to `main` and to the deploy branch (set `ALLOW_DEPLOY_PUSH=1` for the deliberate fast-forward copy). |
 | Local path (her Mac) | `~/Desktop/Bermo Co/WEBSITE/outdated website (collective site + prototypes, Apr-May 2026)/bermo-collective-site` (the path has spaces and brackets: quote it). |
 
 **Deploy safety**

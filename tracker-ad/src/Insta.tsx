@@ -14,7 +14,7 @@ const wide = `@font-face{font-family:InterVar;font-weight:100 900;src:url(${stat
 @font-face{font-family:ArchivoWide;font-weight:900;src:url(${staticFile("fonts/archivo-wide-900.woff2")}) format("woff2")}`;
 
 // An iPhone drawn around a 1080 x 2208 screen. `w` = outer width in px.
-const Phone: React.FC<{ w: number; style?: React.CSSProperties; edge?: number; children: React.ReactNode }> = ({ w, style, edge = 0, children }) => {
+export const Phone: React.FC<{ w: number; style?: React.CSSProperties; edge?: number; children: React.ReactNode }> = ({ w, style, edge = 0, children }) => {
   const b = w * 0.034, sw = w - b * 2, k = sw / 1080, sh = 2208 * k, r = w * 0.158, H = sh + b * 2;
   const band = "linear-gradient(100deg,#8d8f96 0%,#d7d9de 6%,#77797f 13%,#3d3e43 30%,#2a2b2f 52%,#48494f 74%,#a9abb1 90%,#e3e4e8 95%,#7c7e85 100%)";
   const btn = (top: number, h: number, left: boolean): React.CSSProperties => ({ position: "absolute", top: top * H, height: h * H, width: w * 0.014, [left ? "left" : "right"]: -w * 0.0085, borderRadius: w * 0.007, background: left ? "linear-gradient(90deg,#b9bbc1,#55565c 60%,#2b2c30)" : "linear-gradient(270deg,#b9bbc1,#55565c 60%,#2b2c30)", boxShadow: "0 0 0 1px rgba(0,0,0,.35)" } as React.CSSProperties);
@@ -39,7 +39,7 @@ const Phone: React.FC<{ w: number; style?: React.CSSProperties; edge?: number; c
   </div>;
 };
 // SiteClip starting at one of its own frames
-const Clip: React.FC<{ start: number }> = ({ start }) => <Sequence from={-start} layout="none"><SiteClip /></Sequence>;
+export const Clip: React.FC<{ start: number }> = ({ start }) => <Sequence from={-start} layout="none"><SiteClip /></Sequence>;
 
 // ---- the feed post -------------------------------------------------------
 // OUR composition, not Ladder's two upright phones: one phone turned in

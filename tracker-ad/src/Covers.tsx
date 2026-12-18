@@ -41,3 +41,16 @@ export const CoverGym: React.FC = () => <AbsoluteFill style={{ background: "#000
   <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(16,22,110,.78) 0px, rgba(16,22,110,.62) 700px, rgba(16,22,110,.18) 980px, rgba(16,22,110,0) 1120px)" }} />
   <Logo /><Caption top={TOP + 138} />
 </AbsoluteFill>;
+
+// ---- gym-poster direction: real photo, no colour wash, tall heavy capitals ----
+const CAPS: [string, boolean][] = [["GROUP RATES", false], ["WITH A PERSONAL", true], ["TRAINING", true], ["EXPERIENCE.", false]];
+const Caps: React.FC<{ top: number }> = ({ top }) =>
+  <div style={{ position: "absolute", left: PAD, right: PAD, top, fontFamily: "Anton", fontSize: 124, lineHeight: 1.0, letterSpacing: 0.5, color: "#fff", textTransform: "uppercase" }}>
+    <style>{adFonts}</style>
+    {CAPS.map(([t, k], i) => <div key={i} style={{ color: k ? ACC : "#fff", whiteSpace: "nowrap" }}>{t}</div>)}
+  </div>;
+export const CoverGymB: React.FC = () => <AbsoluteFill style={{ background: "#000" }}>
+  <Img src={staticFile("clips/cover-gym.jpg")} style={{ position: "absolute", inset: 0, width: 1080, height: 1920 }} />
+  <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,.88) 0px, rgba(0,0,0,.74) 720px, rgba(0,0,0,.2) 1000px, rgba(0,0,0,0) 1120px, rgba(0,0,0,0) 1650px, rgba(0,0,0,.55) 1920px)" }} />
+  <Logo /><Caps top={TOP + 132} />
+</AbsoluteFill>;

@@ -1,3 +1,14 @@
+# MOVED (Dec 18, 2026). Do not work here.
+
+The app now lives in its own folder and its own private repo:
+`~/Desktop/Bermo Co/Fitness App` (GitHub `lbermingham-droid/bermofit`,
+branch `main`). Read `tracker/CLAUDE.md` THERE. This copy is frozen at v70
+and is kept only as history. Do not edit, test, push or publish from it.
+The rules below still protect this repo: never push to `main`, never
+merge PR #1, never run `netlify deploy`.
+
+---
+
 # BermoFit (was "BERMO Tracker") — handoff for the next Claude
 
 **The name (Lexi, Dec 18, 2026): the app is called "BermoFit" for now.

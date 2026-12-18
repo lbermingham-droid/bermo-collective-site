@@ -98,11 +98,11 @@ export const CoverHandA: React.FC = () => <AbsoluteFill style={{ background: "#0
 </AbsoluteFill>;
 // B: black and white photo, the app the only colour, wide heavy caps, centred.
 export const CoverHandB: React.FC = () => <AbsoluteFill style={{ background: "#000" }}>
-  <style>{wide}</style>
+  <style>{adFonts}</style>
   <Photo src="clips/cover-hand-bw.jpg" />
   <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,0) 46%, rgba(0,0,0,.6) 66%, rgba(0,0,0,.75) 100%)" }} />
-  <div style={{ position: "absolute", left: PAD, right: PAD, top: 1090, textAlign: "center", fontFamily: "ArchivoWide", fontWeight: 900, color: "#fff", textTransform: "uppercase", whiteSpace: "nowrap" }}>
-    {["Group rates with a", "personal training", "experience."].map((t, i) => <div key={i} style={{ fontSize: 55, lineHeight: "60px", letterSpacing: -1.2 }}>{t}</div>)}
+  <div style={{ position: "absolute", left: PAD, right: PAD, top: 1040, textAlign: "center", fontFamily: "Anton", fontSize: 108, lineHeight: "106px", color: "#fff", textTransform: "uppercase", whiteSpace: "nowrap" }}>
+    <div>Group rates with a</div><div>personal training</div><div>experience.</div>
   </div>
   <FootLogo />
 </AbsoluteFill>;

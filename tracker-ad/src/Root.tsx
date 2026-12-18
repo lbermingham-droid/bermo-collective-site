@@ -5,7 +5,7 @@ import { AdventAI, AAI_FPS, adventAIDuration } from "./AdventAI";
 import { ShopSmall, SHOP_FPS, SHOP_DURATION } from "./Shop";
 import { Ad, FPS, DURATION } from "./Ad";
 import { SiteClip, SITE_FPS, SITE_DURATION } from "./SiteClip";
-import { CoverApp, CoverGym, CoverClass, CoverGymB } from "./Covers";
+import { CoverApp, CoverGym, CoverClass, CoverGymB, PhoneFlat, CoverPost } from "./Covers";
 import { InstaPhoto, InstaColorways, AppColorways, AppDark, AppBlocks, AppAgreed, AppBlueYellow, AppFlipped, AppBrand, AppBright, BrandBoards, InstaReel, INSTA_FPS, REEL_DURATION } from "./Insta";
 import { AdventDay, AD_FPS, adventDayDuration } from "./AdventDay";
 export const Root = () => <>
@@ -15,6 +15,8 @@ export const Root = () => <>
   <Still id="CoverApp" component={CoverApp} width={1080} height={1920} />
   <Still id="CoverGym" component={CoverGym} width={1080} height={1920} />
   <Still id="CoverGymB" component={CoverGymB} width={1080} height={1920} />
+  <Still id="PhoneFlat" component={PhoneFlat} width={1180} height={2330} />
+  <Still id="CoverPost" component={CoverPost} width={1080} height={1350} />
   <Still id="CoverClass" component={CoverClass} width={1080} height={1920} />
   <Still id="InstaPhoto" component={InstaPhoto} width={1080} height={1350} />
   <Still id="InstaColorways" component={InstaColorways} width={2160} height={2700} />

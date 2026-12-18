@@ -54,3 +54,23 @@ export const CoverGymB: React.FC = () => <AbsoluteFill style={{ background: "#00
   <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,.88) 0px, rgba(0,0,0,.74) 720px, rgba(0,0,0,.2) 1000px, rgba(0,0,0,0) 1120px, rgba(0,0,0,0) 1650px, rgba(0,0,0,.55) 1920px)" }} />
   <Logo /><Caps top={TOP + 132} />
 </AbsoluteFill>;
+
+// The reel's phone, flat and alone on a transparent ground, for placing into photos (scripts/cover-gym.py).
+export const PhoneFlat: React.FC = () => <AbsoluteFill>
+  <Phone w={1100} style={{ left: 40, top: 40 }}><Clip start={360} /></Phone>
+</AbsoluteFill>;
+
+// Feed-size cover (1080 x 1350). The photo is left natural: people training, the coach
+// holding the phone. Caption sits in white labels, the blue logo in its own label
+// (blue does not read straight on a dark photo). Everything keeps 120 px from the edges.
+const LABEL: React.CSSProperties = { background: "#fff", borderRadius: 18, padding: "10px 22px 12px", fontFamily: "InterTight", fontWeight: 800, fontSize: 62, lineHeight: 1, letterSpacing: -1.5, textTransform: "uppercase", whiteSpace: "nowrap", color: "#0b0b12" };
+export const CoverPost: React.FC = () => <AbsoluteFill style={{ background: "#000" }}>
+  <style>{adFonts}</style>
+  <Img src={staticFile("clips/cover-gym.jpg")} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+  <div style={{ position: "absolute", left: PAD, top: PAD, background: "#fff", borderRadius: 18, padding: "16px 22px 14px" }}>
+    <Img src={staticFile("site/bermo-logo-blue.png")} style={{ display: "block", width: 190 }} />
+  </div>
+  <div style={{ position: "absolute", left: PAD, bottom: PAD, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 8 }}>
+    {LINES.map(([t, k], i) => <div key={i} style={{ ...LABEL, color: k ? FIELD : "#0b0b12" }}>{t}</div>)}
+  </div>
+</AbsoluteFill>;

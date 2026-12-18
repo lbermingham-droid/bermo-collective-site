@@ -1,7 +1,16 @@
-# BERMO Tracker — handoff for the next Claude
+# BermoFit (was "BERMO Tracker") — handoff for the next Claude
+
+**The name (Lexi, Dec 18, 2026): the app is called "BermoFit" for now.
+Never "BERMO Tracker" in anything a person sees.** It may be renamed
+again. Internal names stay as they are and must not be "fixed": the
+`tracker/` folder and the `/tracker/` path, the storage keys
+(`bermo.tracker.*`, renaming them would wipe every phone's log),
+`window.BERMO_TRACKER`, the cache name, the Vercel project
+`bermo-tracker` and the Supabase project `bermo-tracker`. Where this file
+says "tracker" below it means those internals.
 
 Read this whole file before touching anything. It is the current truth as of
-**v69** (Dec 18, 2026). The long chronological record of every build, bug and
+**v70** (Dec 18, 2026). The long chronological record of every build, bug and
 lesson is in `tracker/docs/HISTORY.md`; read it when you need the *why*
 behind a rule. Where the two disagree, **this file wins**.
 
@@ -38,8 +47,8 @@ git push origin claude/fix-links-quick-log-4saeO:claude/nutrition-fitness-tracke
 
 - Preview (send this link in **every** reply):
   `https://deploy-preview-1--quiet-youtiao-0e2544.netlify.app/tracker/`
-  (v68 until the accounts branch is merged). The v69 build with accounts
-  is at `https://bermo-tracker.vercel.app/tracker/`.
+  (v68 until the accounts branch is merged). The current build with accounts
+  is at `https://bermofit.vercel.app/tracker/`.
 - Netlify rebuilds about 60 s after a push.
 - Playwright + Chromium are preinstalled in the cloud container
   (`executablePath: "/opt/pw-browsers/chromium"`). Do not run
@@ -59,7 +68,7 @@ git push origin claude/fix-links-quick-log-4saeO:claude/nutrition-fitness-tracke
 | Her site redesign | Lives in a DIFFERENT folder/repo and is published to this same Netlify project as the alias `bermo-site--quiet-youtiao-0e2544.netlify.app` (a manual deploy; there is no `bermo-site` branch here). Her rule: nothing goes live until the whole redesign is done. |
 | Accounts branch | `claude/accounts-and-gyms` (Dec 18, 2026): v69, accounts + gyms + sync + the weekly health check. Branched from the deploy branch at v68. **Not merged into the source-of-truth branch yet**, so the Netlify preview is still v68. Merge it into the source of truth when she has tried it; nothing else is needed to switch it on because accounts stay OFF until `cloud-config.js` is filled in. |
 | Supabase | Project to be named `bermo-tracker` (not created yet). Her CRM is a different project in the same account. |
-| Vercel | Project `bermo-tracker` (team `bermo-s-projects`), live at **https://bermo-tracker.vercel.app/tracker/** since Dec 18, 2026 (v69, accounts off). Hosts only `tracker/`. Not connected to GitHub: it changes only when someone runs `vercel deploy --prod` from her Mac. See §12 "Hosting". |
+| Vercel | Project `bermo-tracker` (team `bermo-s-projects`), live at **https://bermofit.vercel.app/tracker/** since Dec 18, 2026 (accounts off). The project's first address, `bermo-tracker.vercel.app`, still answers but is not the one to share. Hosts only `tracker/`. Not connected to GitHub: it changes only when someone runs `vercel deploy --prod` from her Mac. See §12 "Hosting". |
 | Pushing from her Mac | Since Dec 18, 2026 the clone on her Mac pushes with a deploy key for this one repo (`~/.ssh/bermo-tracker-deploy`, SSH host alias `github-bermo-tracker`, read/write; listed in the repo's Settings, Deploy keys). Fetch stays on HTTPS. A local `pre-push` hook in that clone refuses pushes to `main` and to the deploy branch (set `ALLOW_DEPLOY_PUSH=1` for the deliberate fast-forward copy). The key can technically write to `main`, so the hook and the rule above are the only guard: never bypass them. |
 | Local path (her Mac) | `~/Desktop/Bermo Co/WEBSITE/outdated website (collective site + prototypes, Apr-May 2026)/bermo-collective-site` (the path has spaces and brackets: quote it). |
 
@@ -491,6 +500,10 @@ label on the new site.
 
 **v69 (Dec 18, 2026): accounts, gyms, sync, weekly health check.** See §12
 and §13. With `cloud-config.js` empty the app behaves exactly like v68.
+
+**v70 (Dec 18, 2026): renamed to BermoFit** in the header, welcome screen,
+browser tab, home screen name, install and notification text, and export
+file names. No behaviour change.
 
 v7–v41 rebuilds, IA, design system, one write path, week durability ·
 v42–v45 Home + Hevy-style workout flow · v48–v51 exercise libraries + line

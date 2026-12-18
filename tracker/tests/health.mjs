@@ -164,7 +164,7 @@ await databaseChecks();
 
 const failed = checks.filter(c => !c.ok);
 const lines = [];
-lines.push(`BERMO Tracker health check, ${started.toISOString().slice(0, 16).replace("T", " ")} UTC`);
+lines.push(`BermoFit health check, ${started.toISOString().slice(0, 16).replace("T", " ")} UTC`);
 lines.push(failed.length ? `RESULT: ${failed.length} of ${checks.length} checks FAILED` : `RESULT: all ${checks.length} checks passed`);
 lines.push(`This folder is ${localVersion}.${LIVE_ONLY ? " Live checks only." : ""}`);
 for(const group of ["code", "live", "database"]){

@@ -1555,7 +1555,7 @@ function exportData(){
   const blob = new Blob([JSON.stringify(state,null,2)], {type:"application/json"});
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `bermo-tracker-${todayKey()}.json`;
+  a.download = `bermofit-${todayKey()}.json`;
   a.click();
   URL.revokeObjectURL(a.href);
 }
@@ -4584,21 +4584,21 @@ onReady(() => {
       return;
     }
     if(isIOS()){
-      openModal("Install BERMO Tracker", `
+      openModal("Install BermoFit", `
         <p style="font-size:13px;line-height:1.7;color:#444">On iPhone Safari:</p>
         <ol style="font-size:13px;line-height:1.8;color:#444;padding-left:18px;margin:8px 0">
           <li>Tap the <b>Share</b> button (square with arrow up) at the bottom of Safari</li>
           <li>Scroll and tap <b>Add to Home Screen</b></li>
           <li>Tap <b>Add</b> in the top right</li>
         </ol>
-        <p style="font-size:12px;color:#888;margin:6px 0 0">The tracker will install with its own icon and launch full-screen, no browser bar.</p>
+        <p style="font-size:12px;color:#888;margin:6px 0 0">The app will install with its own icon and launch full-screen, no browser bar.</p>
         <div class="modal-foot"><button class="btn btn-cyan" data-close>Got it</button></div>
       `, (root) => {
         root.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", closeModal));
       });
       return;
     }
-    openModal("Install BERMO Tracker", `
+    openModal("Install BermoFit", `
       <p style="font-size:13px;line-height:1.7;color:#444">Look for an <b>Install</b> icon in your browser address bar (Chrome / Edge / Brave / Samsung) or use the browser menu → "Install app" / "Add to home screen".</p>
       <div class="modal-foot"><button class="btn btn-cyan" data-close>OK</button></div>
     `, (root) => {
@@ -9380,9 +9380,9 @@ async function fireReminder(key, body, title){
   };
   try{
     const reg = navigator.serviceWorker && await navigator.serviceWorker.ready;
-    if(reg && reg.showNotification){ await reg.showNotification(title || "BERMO Tracker", opts); return; }
+    if(reg && reg.showNotification){ await reg.showNotification(title || "BermoFit", opts); return; }
   }catch(e){ /* fall through */ }
-  try{ new Notification(title || "BERMO Tracker", opts); }catch(e){ _report("caught", e); }
+  try{ new Notification(title || "BermoFit", opts); }catch(e){ _report("caught", e); }
 }
 
 onReady(() => {
@@ -9457,7 +9457,7 @@ onReady(() => {
   if(testBtn) testBtn.addEventListener("click", () => {
     if(!("Notification" in window)){ toast("Notifications not supported here", "pink"); return; }
     if(Notification.permission !== "granted"){ toast("Enable notifications first", "pink"); return; }
-    fireReminder("test", "If you see this, notifications work while the app is open. Add to Home Screen for best results.", "BERMO Tracker · test");
+    fireReminder("test", "If you see this, notifications work while the app is open. Add to Home Screen for best results.", "BermoFit · test");
   });
 
   updateStatus();
@@ -15351,7 +15351,7 @@ function _diagReport(){
   const days = Object.keys(state.days || {}).length;
   const sessions = Object.values(state.days || {}).reduce((n, d) => n + ((d.sessions || []).length), 0);
   const lines = [
-    "Bermo Tracker diagnostics",
+    "BermoFit diagnostics",
     "version: " + (document.getElementById("appVer") ? document.getElementById("appVer").textContent.trim() : "?"),
     "schema: " + (state.schema || "?") + " (app " + SCHEMA + ")",
     "storage: " + (bytes / 1024).toFixed(0) + " KB",
@@ -15389,7 +15389,7 @@ function renderDiagnostics(){
       const blob = new Blob([JSON.stringify(state)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "bermo-tracker-" + todayKey() + ".json";
+      a.download = "bermofit-" + todayKey() + ".json";
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     }catch(e){ _report("diag export", e); toast("Export failed"); }

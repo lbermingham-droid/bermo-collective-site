@@ -1,6 +1,6 @@
 {
-  "name": "BERMO Tracker",
-  "short_name": "BERMO",
+  "name": "BermoFit",
+  "short_name": "BermoFit",
   "description": "Personal nutrition + fitness tracker. Local-first.",
   "start_url": "/tracker/",
   "scope": "/tracker/",

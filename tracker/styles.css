@@ -4570,3 +4570,7 @@ button, .btn{ text-transform:none !important; letter-spacing:0 !important; }
    screen (which sits above normal modals). */
 #gateSignIn{ border:0; height:auto; padding:12px 0 2px; font-weight:600; }
 #modal.over-gate{ z-index:600 !important; }
+
+/* ================= v70 — the app is called BermoFit =================
+   The top bar name keeps its capitals as typed (the old mark was all caps). */
+.tb-wordmark{ text-transform:none !important; letter-spacing:.2px !important; }

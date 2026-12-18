@@ -106,7 +106,7 @@ export const CoverHandB: React.FC = () => <AbsoluteFill style={{ background: "#0
 
 // C: the chosen cover. "personal training" in ice mint; the photo's darker, cooler grade is
 // done in scripts/cover-hand.py so the app screen keeps its colour.
-// The headline is set at 100 px, measured, then scaled to fill the 840 x 450 box under the phone,
+// The headline is set at 100 px, measured, then scaled to fill the 950 x 520 box under the phone,
 // so any font can be tried with --props='{"font":"barlowc"}'. In `lines`, text after | is mint.
 const MINT = "#A4F4D4";
 const L3 = ["Group rates with a", "|personal training", "experience."], L4 = ["Group rates", "with a |personal", "|training", "experience."];
@@ -125,14 +125,14 @@ export const CoverHandC: React.FC<{ font?: string }> = ({ font = "archivoi" }) =
   const [k, setK] = React.useState(0);
   const [h] = React.useState(() => delayRender("fit headline"));
   React.useEffect(() => { (document as any).fonts.load(`${f.italic ? "italic " : ""}900 100px CoverFont`).then(() => (document as any).fonts.ready).then(() => {
-    const el = ref.current!; setK(Math.min(840 / el.offsetWidth, 450 / el.offsetHeight)); continueRender(h);
+    const el = ref.current!; setK(Math.min(950 / el.offsetWidth, 520 / el.offsetHeight)); continueRender(h);
   }); }, []);
   return <AbsoluteFill style={{ background: "#000" }}>
     <style>{`@font-face{font-family:CoverFont;font-weight:900;font-style:${f.italic ? "italic" : "normal"};src:url(${staticFile(`fonts/${f.file}.woff2`)}) format("woff2")}`}</style>
     <Photo src="clips/cover-hand-dark.jpg" />
     <AbsoluteFill style={{ background: "radial-gradient(ellipse 75% 55% at 40% 38%, rgba(0,0,0,0) 30%, rgba(0,0,0,.55) 100%)" }} />
     <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,.3) 0%, rgba(0,0,0,0) 28%, rgba(0,0,0,0) 46%, rgba(0,0,0,.8) 64%, rgba(0,0,0,.92) 100%)" }} />
-    <div style={{ position: "absolute", left: PAD, width: 840, top: 910, height: 450, display: "flex", alignItems: "center", justifyContent: "center" }}>
+    <div style={{ position: "absolute", left: 65, width: 950, top: 900, height: 520, display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div ref={ref} style={{ flex: "none", transform: `scale(${k})`, textAlign: "center", fontFamily: "CoverFont", fontWeight: 900, fontStyle: f.italic ? "italic" : "normal", fontSize: 100, lineHeight: f.lh, letterSpacing: f.ls ?? 0, color: "#fff", textTransform: "uppercase", whiteSpace: "nowrap", padding: "0 6px" }}>
         {f.lines.map((t, i) => { const [a, b] = t.includes("|") ? t.split("|") : [t, ""]; return <div key={i}>{a}<span style={{ color: MINT }}>{b}</span></div>; })}
       </div>

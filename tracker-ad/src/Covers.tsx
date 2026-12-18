@@ -84,26 +84,28 @@ export type LogoKind = "blue" | "white" | "label";
 const BlueLogo: React.FC<{ kind?: LogoKind; w?: number }> = ({ kind = "blue", w = 250 }) => kind === "label"
   ? <div style={{ position: "absolute", left: PAD, top: TOP, background: "#fff", borderRadius: 16, padding: "16px 22px 14px" }}><Img src={staticFile("site/bermo-logo-blue.png")} style={{ display: "block", width: w - 44 }} /></div>
   : <Img src={staticFile(`site/bermo-logo-${kind}.png`)} style={{ position: "absolute", left: PAD, top: TOP, width: w }} />;
-// A: moody colour photo, tall condensed headline low on the left.
-export const CoverHandA: React.FC<{ logo?: LogoKind }> = ({ logo }) => <AbsoluteFill style={{ background: "#000" }}>
+// White logo, bottom centre, sitting on the y 1560 line (120 px inside the grid crop).
+const FootLogo: React.FC = () => <Img src={staticFile("site/bermo-logo-white.png")} style={{ position: "absolute", left: (1080 - 230) / 2, top: 1560 - 81, width: 230 }} />;
+// A: moody colour photo, tall condensed headline, centred under the phone.
+export const CoverHandA: React.FC = () => <AbsoluteFill style={{ background: "#000" }}>
   <style>{adFonts}</style>
   <Photo src="clips/cover-hand.jpg" />
-  <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 48%, rgba(0,0,0,.82) 72%, rgba(0,0,0,.9) 100%)" }} />
-  <BlueLogo kind={logo} />
-  <div style={{ position: "absolute", left: PAD, right: PAD, top: 1560 - 4 * 126, fontFamily: "Anton", fontSize: 134, lineHeight: "126px", color: "#fff", textTransform: "uppercase", whiteSpace: "nowrap" }}>
-    <div>Group rates</div><div>with a <span style={{ color: ACC }}>personal</span></div><div style={{ color: ACC }}>training</div><div>experience.</div>
+  <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,.2) 0%, rgba(0,0,0,0) 28%, rgba(0,0,0,0) 46%, rgba(0,0,0,.8) 64%, rgba(0,0,0,.9) 100%)" }} />
+  <div style={{ position: "absolute", left: PAD, right: PAD, top: 1040, textAlign: "center", fontFamily: "Anton", fontSize: 108, lineHeight: "106px", color: "#fff", textTransform: "uppercase", whiteSpace: "nowrap" }}>
+    <div>Group rates with a</div><div style={{ color: ACC }}>personal training</div><div>experience.</div>
   </div>
+  <FootLogo />
 </AbsoluteFill>;
-// B: black and white photo, the app the only colour, wide heavy caps.
-export const CoverHandB: React.FC<{ logo?: LogoKind }> = ({ logo }) => <AbsoluteFill style={{ background: "#000" }}>
+// B: black and white photo, the app the only colour, wide heavy caps, centred.
+export const CoverHandB: React.FC = () => <AbsoluteFill style={{ background: "#000" }}>
   <style>{wide}</style>
   <Photo src="clips/cover-hand-bw.jpg" />
-  <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,0) 50%, rgba(0,0,0,.55) 75%, rgba(0,0,0,.7) 100%)" }} />
-  <BlueLogo kind={logo} />
-  <div style={{ position: "absolute", left: PAD, right: PAD, top: 1560 - 2 * 168 - 24 - 2 * 60, fontFamily: "ArchivoWide", fontWeight: 900, color: "#fff", textTransform: "uppercase", whiteSpace: "nowrap", textAlign: "left" }}>
-    <div style={{ fontSize: 176, lineHeight: "168px", letterSpacing: -5 }}>Group</div>
-    <div style={{ fontSize: 176, lineHeight: "168px", letterSpacing: -5 }}>rates</div>
-    <div style={{ fontSize: 50, lineHeight: "60px", letterSpacing: -0.5, marginTop: 24 }}>with a personal</div>
-    <div style={{ fontSize: 50, lineHeight: "60px", letterSpacing: -0.5 }}>training experience.</div>
+  <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,0) 46%, rgba(0,0,0,.6) 66%, rgba(0,0,0,.75) 100%)" }} />
+  <div style={{ position: "absolute", left: PAD, right: PAD, top: 985, textAlign: "center", fontFamily: "ArchivoWide", fontWeight: 900, color: "#fff", textTransform: "uppercase", whiteSpace: "nowrap" }}>
+    <div style={{ fontSize: 158, lineHeight: "146px", letterSpacing: -5 }}>Group</div>
+    <div style={{ fontSize: 158, lineHeight: "146px", letterSpacing: -5 }}>rates</div>
+    <div style={{ fontSize: 43, lineHeight: "52px", letterSpacing: -0.5, marginTop: 22 }}>with a personal</div>
+    <div style={{ fontSize: 43, lineHeight: "52px", letterSpacing: -0.5 }}>training experience.</div>
   </div>
+  <FootLogo />
 </AbsoluteFill>;

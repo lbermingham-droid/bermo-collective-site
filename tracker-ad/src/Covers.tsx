@@ -79,23 +79,27 @@ export const CoverPost: React.FC = () => <AbsoluteFill style={{ background: "#00
 // Logo and caption stay inside the grid crop with 120 px clear (x 120-960, y 360-1560).
 const wide = `@font-face{font-family:ArchivoWide;font-weight:900;src:url(${staticFile("fonts/archivo-wide-900.woff2")}) format("woff2")}`;
 const Photo: React.FC<{ src: string }> = ({ src }) => <Img src={staticFile(src)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />;
-const BlueLogo: React.FC<{ w?: number }> = ({ w = 250 }) => <Img src={staticFile("site/bermo-logo-blue.png")} style={{ position: "absolute", left: PAD, top: TOP, width: w }} />;
+// Logo treatments: "blue" straight on the photo, "white", or "label" (blue on a white label).
+export type LogoKind = "blue" | "white" | "label";
+const BlueLogo: React.FC<{ kind?: LogoKind; w?: number }> = ({ kind = "blue", w = 250 }) => kind === "label"
+  ? <div style={{ position: "absolute", left: PAD, top: TOP, background: "#fff", borderRadius: 16, padding: "16px 22px 14px" }}><Img src={staticFile("site/bermo-logo-blue.png")} style={{ display: "block", width: w - 44 }} /></div>
+  : <Img src={staticFile(`site/bermo-logo-${kind}.png`)} style={{ position: "absolute", left: PAD, top: TOP, width: w }} />;
 // A: moody colour photo, tall condensed headline low on the left.
-export const CoverHandA: React.FC = () => <AbsoluteFill style={{ background: "#000" }}>
+export const CoverHandA: React.FC<{ logo?: LogoKind }> = ({ logo }) => <AbsoluteFill style={{ background: "#000" }}>
   <style>{adFonts}</style>
   <Photo src="clips/cover-hand.jpg" />
   <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 48%, rgba(0,0,0,.82) 72%, rgba(0,0,0,.9) 100%)" }} />
-  <BlueLogo />
+  <BlueLogo kind={logo} />
   <div style={{ position: "absolute", left: PAD, right: PAD, top: 1560 - 4 * 126, fontFamily: "Anton", fontSize: 134, lineHeight: "126px", color: "#fff", textTransform: "uppercase", whiteSpace: "nowrap" }}>
     <div>Group rates</div><div>with a <span style={{ color: ACC }}>personal</span></div><div style={{ color: ACC }}>training</div><div>experience.</div>
   </div>
 </AbsoluteFill>;
 // B: black and white photo, the app the only colour, wide heavy caps.
-export const CoverHandB: React.FC = () => <AbsoluteFill style={{ background: "#000" }}>
+export const CoverHandB: React.FC<{ logo?: LogoKind }> = ({ logo }) => <AbsoluteFill style={{ background: "#000" }}>
   <style>{wide}</style>
   <Photo src="clips/cover-hand-bw.jpg" />
   <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,0) 50%, rgba(0,0,0,.55) 75%, rgba(0,0,0,.7) 100%)" }} />
-  <BlueLogo />
+  <BlueLogo kind={logo} />
   <div style={{ position: "absolute", left: PAD, right: PAD, top: 1560 - 2 * 168 - 24 - 2 * 60, fontFamily: "ArchivoWide", fontWeight: 900, color: "#fff", textTransform: "uppercase", whiteSpace: "nowrap", textAlign: "left" }}>
     <div style={{ fontSize: 176, lineHeight: "168px", letterSpacing: -5 }}>Group</div>
     <div style={{ fontSize: 176, lineHeight: "168px", letterSpacing: -5 }}>rates</div>

@@ -425,9 +425,39 @@ separate project** (`bermo-tracker`), never the CRM project.
 7. Before real members: Supabase Pro (about $25 a month) for backups and
    no pausing, a privacy policy and terms, and her decision on under-18s.
 
+### To do before real members (Lexi, Dec 18, 2026: "no point now")
+Parked on purpose. None of it is needed for demos. All of it is needed
+before a gym's real members sign in.
+
+- [ ] **Privacy policy, terms, and a rule for under 18s.** Needs Lexi or a
+      lawyer. Health data plus gym members who may be minors. The app
+      needs a link to both on the sign-in screen and a tick box at sign-up.
+- [ ] **Supabase Pro** (about $25 a month): daily backups, and the
+      database stops pausing after a quiet week.
+- [ ] **Resend connected as the email sender** in Supabase. The built-in
+      sender allows only a few emails an hour, so a class signing up on
+      one evening would be locked out.
+- [ ] **Coach phone storage:** keep recent months on the device, load
+      older class logs from Supabase on demand (see section 12, Known limits).
+- [ ] **ChatGPT link and brain dump on Vercel** (see "After that" below).
+- [ ] **A check that runs with the Mac off:** a Vercel cron calling the
+      live checks, in place of the two desktop scheduled tasks.
+- [ ] **Live test of real sign-in:** two real phones, real emails, one
+      coach and one member, once the Supabase project exists.
+- [ ] **Sign in with Apple** if the app goes to the App Store.
+- [ ] **Per-set class logging** (section 8, item 2) so the hub matches how
+      gyms really log.
+
 ### After that
-- Move the ChatGPT API off Netlify Blobs onto Supabase with a per-user
-  token (today it is one shared token, so it is hidden on Vercel).
+- **ChatGPT link and brain dump.** Both are small server functions written
+  for Netlify (the ChatGPT one also stores its copy in Netlify's own
+  storage), so they do not exist on Vercel and the ChatGPT card is hidden
+  there. Recommended home: **Supabase Edge Functions**, with one token per
+  user and the data read straight from that user's account. It then works
+  from Vercel, Netlify and an App Store build alike. Needs the Supabase
+  project first, then the custom GPT's action address changed to the new
+  one. A Vercel function would also work but would be a second place to
+  keep keys and would still need per-user tokens.
 - Sign in with Apple (required once there is an iOS build with other
   sign-ins).
 - Move the coach hub's member logs out of the coach's phone storage (§12
@@ -556,10 +586,16 @@ app as v68. Filling both in switches everything below on.
 - An old app version cannot overwrite newer data (schema check).
 
 **Known limits (not fixed)**
-- The coach hub still keeps every member's class log in the coach's phone
-  storage (about 5 MB). Roughly 19,000 member-days fit: about a year for
-  100 active members. Past that, the oldest logs need to live on the
-  server only. This is the first thing to build for a big gym.
+- **The roster and every class log ARE stored in Supabase** (`gym_docs`).
+  The limit is the second copy: the coach's phone also keeps the whole
+  gym on the device so the hub works with no signal, and a browser allows
+  about 5 MB. Roughly 19,000 member-days fit: about a year for 100 active
+  members. Nothing is lost when it fills (the server has it), but saving
+  on that phone starts to fail. Fix: keep the last few months on the
+  device and load older logs from Supabase on demand. In an App Store
+  build the app can keep its copy in the phone's own storage instead of
+  the browser's, which removes the 5 MB ceiling, but the load-on-demand
+  change is still the right fix for a big gym.
 - One gym per person. A coach who works at two gyms needs two logins.
 - A coach correcting a member's lift after it synced updates the member's
   log but does not take back a PR the first entry created.

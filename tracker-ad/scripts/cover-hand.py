@@ -1,5 +1,5 @@
 # Puts the app screen on the blank phone in her gym photo (man with headphones, phone in two hands).
-# usage: python3 -I scripts/cover-hand.py <photo.png> <screen.png 1080x2208> <out-colour.jpg> <out-bw.jpg>
+# usage: python3 -I scripts/cover-hand.py <photo.png> <screen.png 1080x2208> <out-colour.jpg> <out-bw.jpg> [out-dark.jpg]
 # The blank navy screen is found by colour, its four straight edges are fitted, and the app
 # screen is warped to that shape, cut by the same mask so fingers and the island stay in front.
 import sys, numpy as np
@@ -53,3 +53,10 @@ finish(a, out_c)
 l = (0.299 * r + 0.587 * g + 0.114 * b) / 255
 l = np.clip((l - 0.02) * 1.18, 0, 1) ** 0.86
 finish(np.repeat((l * 255)[..., None], 3, 2), out_bw)
+# dark grade: contrast up, colour pulled back, a cool ink cast; the screen keeps its full colour
+if len(sys.argv) > 5:
+    lum = (0.299 * r + 0.587 * g + 0.114 * b)[..., None]
+    d = (lum + (a - lum) * 0.62) / 255
+    d = np.clip((d - 0.5) * 1.25 + 0.5, 0, 1) * 0.8
+    d = d * np.array([0.93, 1.0, 1.02])
+    finish(d * 255, sys.argv[5])

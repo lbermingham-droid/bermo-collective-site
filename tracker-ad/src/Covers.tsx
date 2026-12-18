@@ -103,3 +103,17 @@ export const CoverHandA: React.FC = () => <AbsoluteFill style={{ background: "#0
 export const CoverHandB: React.FC = () => <AbsoluteFill style={{ background: "#000" }}>
   <HandPhoto src="clips/cover-hand-bw.jpg" /><AbsoluteFill style={{ background: SHADE }} /><Boom /><FootLogo />
 </AbsoluteFill>;
+
+// C: the chosen cover. Three-line headline, "personal training" in ice mint, and a darker,
+// cooler grade on the photo, done in scripts/cover-hand.py so the app screen keeps its colour.
+const MINT = "#A4F4D4";
+export const CoverHandC: React.FC = () => <AbsoluteFill style={{ background: "#000" }}>
+  <style>{adFonts}</style>
+  <Photo src="clips/cover-hand-dark.jpg" />
+  <AbsoluteFill style={{ background: "radial-gradient(ellipse 75% 55% at 40% 38%, rgba(0,0,0,0) 30%, rgba(0,0,0,.55) 100%)" }} />
+  <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,.3) 0%, rgba(0,0,0,0) 28%, rgba(0,0,0,0) 46%, rgba(0,0,0,.8) 64%, rgba(0,0,0,.92) 100%)" }} />
+  <div style={{ position: "absolute", left: PAD, right: PAD, top: 1040, textAlign: "center", fontFamily: "Anton", fontSize: 108, lineHeight: "106px", color: "#fff", textTransform: "uppercase", whiteSpace: "nowrap" }}>
+    <div>Group rates with a</div><div style={{ color: MINT }}>personal training</div><div>experience.</div>
+  </div>
+  <FootLogo />
+</AbsoluteFill>;

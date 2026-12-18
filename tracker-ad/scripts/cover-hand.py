@@ -43,8 +43,8 @@ yy = np.linspace(0, 1, H)[:, None, None]
 warp = warp * (0.93 - 0.10 * np.clip((yy * H - y0) / (y1 - y0), 0, 1)) + 6
 alpha = Image.fromarray((m * 255).astype("uint8")).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1.6))
 al = np.asarray(alpha).astype(np.float32)[..., None] / 255
-scr_l = np.asarray(Image.fromarray(np.clip(warp, 0, 255).astype("uint8")).filter(ImageFilter.GaussianBlur(0.7))).astype(np.float32)
-scr_l += np.random.default_rng(3).normal(0, 2.2, scr_l.shape)
+scr_l = np.asarray(Image.fromarray(np.clip(warp, 0, 255).astype("uint8")).filter(ImageFilter.UnsharpMask(1.2, 60, 2))).astype(np.float32)
+scr_l += np.random.default_rng(3).normal(0, 1.2, scr_l.shape)
 def finish(base, name):
     o = np.clip(base * (1 - al) + scr_l * al, 0, 255).astype("uint8")
     Image.fromarray(o).save(name, quality=95)

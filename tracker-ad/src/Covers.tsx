@@ -101,11 +101,8 @@ export const CoverHandB: React.FC = () => <AbsoluteFill style={{ background: "#0
   <style>{wide}</style>
   <Photo src="clips/cover-hand-bw.jpg" />
   <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,0) 46%, rgba(0,0,0,.6) 66%, rgba(0,0,0,.75) 100%)" }} />
-  <div style={{ position: "absolute", left: PAD, right: PAD, top: 985, textAlign: "center", fontFamily: "ArchivoWide", fontWeight: 900, color: "#fff", textTransform: "uppercase", whiteSpace: "nowrap" }}>
-    <div style={{ fontSize: 158, lineHeight: "146px", letterSpacing: -5 }}>Group</div>
-    <div style={{ fontSize: 158, lineHeight: "146px", letterSpacing: -5 }}>rates</div>
-    <div style={{ fontSize: 43, lineHeight: "52px", letterSpacing: -0.5, marginTop: 22 }}>with a personal</div>
-    <div style={{ fontSize: 43, lineHeight: "52px", letterSpacing: -0.5 }}>training experience.</div>
+  <div style={{ position: "absolute", left: PAD, right: PAD, top: 1010, textAlign: "center", fontFamily: "ArchivoWide", fontWeight: 900, color: "#fff", textTransform: "uppercase", whiteSpace: "nowrap" }}>
+    {["Group rates", "with a", "personal", "training", "experience."].map((t, i) => <div key={i} style={{ fontSize: 88, lineHeight: "84px", letterSpacing: -2.5 }}>{t}</div>)}
   </div>
   <FootLogo />
 </AbsoluteFill>;

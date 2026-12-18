@@ -1,7 +1,7 @@
 # BERMO Tracker — handoff for the next Claude
 
 Read this whole file before touching anything. It is the current truth as of
-**v68** (Dec 11, 2026). The long chronological record of every build, bug and
+**v69** (Dec 18, 2026). The long chronological record of every build, bug and
 lesson is in `tracker/docs/HISTORY.md`; read it when you need the *why*
 behind a rule. Where the two disagree, **this file wins**.
 
@@ -20,10 +20,16 @@ python3 -m http.server 8901 &
 #    preview a colour option:             /tracker/?demo=gym&theme=tomato
 
 # 3. tests (all must pass before any push)
+#    one command runs every suite plus the live checks (see §13):
+(cd supabase/tests && npm install)      # once per clone: Playwright + PGlite
+node tracker/tests/health.mjs           # expect "all N checks passed"
+#    or one at a time (CI=1 NODE_PATH=supabase/tests/node_modules):
 node --check tracker/app.js && node --check tracker/theme.js
 node tracker/tests/smoke.js        # expect 49/49, 0 page errors
 node tracker/tests/week.js         # expect 10/10
 node tracker/tests/gpt-core.mjs    # expect 27/27
+node tracker/tests/cloud.js        # expect 20/20  accounts in a real browser
+(cd supabase/tests && node rls.mjs && node e2e.mjs)   # expect 26/26 and 21/21
 
 # 4. push the work branch, then copy it to the deploy branch (see §0b)
 git push -u origin claude/fix-links-quick-log-4saeO
@@ -49,8 +55,10 @@ git push origin claude/fix-links-quick-log-4saeO:claude/nutrition-fitness-tracke
 | Deploy branch | `claude/nutrition-fitness-tracker-iS7XZ` — the head of **draft PR #1** (base `main`). Netlify builds the preview from it. It only ever receives a fast-forward copy of the source-of-truth branch. Never commit to it directly. **Never merge PR #1.** |
 | Netlify project | `quiet-youtiao-0e2544`. **This is the same Netlify project as her website**, because the app lives in the website's repo. The app is only reachable at the PR preview: `deploy-preview-1--quiet-youtiao-0e2544.netlify.app/tracker/`. |
 | Her site redesign | Lives in a DIFFERENT folder/repo and is published to this same Netlify project as the alias `bermo-site--quiet-youtiao-0e2544.netlify.app` (a manual deploy; there is no `bermo-site` branch here). Her rule: nothing goes live until the whole redesign is done. |
+| Accounts branch | `claude/accounts-and-gyms` (Dec 18, 2026): v69, accounts + gyms + sync + the weekly health check. Branched from the deploy branch at v68. **Not merged into the source-of-truth branch yet**, so the Netlify preview is still v68. Merge it into the source of truth when she has tried it; nothing else is needed to switch it on because accounts stay OFF until `cloud-config.js` is filled in. |
 | Supabase | Project to be named `bermo-tracker` (not created yet). Her CRM is a different project in the same account. |
-| Local path | Not known from the cloud session. Record it here and in `Desktop/CLAUDE.md` once cloned. |
+| Vercel | See §12 "Hosting". Team `bermo-s-projects`. |
+| Local path (her Mac) | `~/Desktop/Bermo Co/WEBSITE/outdated website (collective site + prototypes, Apr-May 2026)/bermo-collective-site` (the path has spaces and brackets: quote it). |
 
 **Deploy safety**
 - Deploys happen by `git push` only. **Never run `netlify deploy` (with or
@@ -234,7 +242,8 @@ Key roles: `bg`, `cell`/`cell2`/`cell3` (blocks), `sep`, `nav`, `txt2`/
   top. Splice new code with a python heredoc, never one giant Write.
   Always `node --check` before committing.
 - **State** is one object in `localStorage["bermo.tracker.v1"]`
-  (`bermo.tracker.demo` in demo mode). `SCHEMA = 3`, `migrate()` runs in
+  (`bermo.tracker.demo` in demo mode; `bermo.tracker.u.<user id>` when
+  signed in, see §12). `SCHEMA = 3`, `migrate()` runs in
   `load()`. Shape (abridged):
   ```js
   { profile, goals, days: { "YYYY-MM-DD": { meals:{breakfast,lunch,dinner,snacks},
@@ -284,7 +293,12 @@ Key roles: `bg`, `cell`/`cell2`/`cell3` (blocks), `sep`, `nav`, `txt2`/
 | `tracker/body.js` | Body figures, react-native-body-highlighter, MIT. |
 | `tracker/fonts/archivo-wide-900.woff2` | Wide display face for hero numbers. |
 | `tracker/sw.js`, `manifest.json` | PWA. |
-| `tracker/tests/` | `smoke.js` (49), `week.js` (10), `gpt-core.mjs` (27). |
+| `tracker/tests/` | `smoke.js` (49), `week.js` (10), `gpt-core.mjs` (27), `cloud.js` (20, accounts in a real browser), `health.mjs` (runs everything, §13), `health-live.json` (addresses the health check opens). |
+| `tracker/cloud-config.js` | Supabase URL + anon key. Empty = accounts OFF. |
+| `tracker/cloud-core.js` | Pure sync logic (split the state into small documents, merge, safety nets). Used by the app and by the tests. |
+| `tracker/vendor/supabase.js` | `@supabase/supabase-js` 2.109.0, vendored (no CDN at run time). Loaded only when accounts are on. |
+| `supabase/migrations/0001_accounts_and_gyms.sql` | The whole database: tables, row level security, functions. |
+| `supabase/tests/` | `rls.mjs` (26, who can read and write what), `e2e.mjs` (21, sync), `harness.mjs`. They run the real migration in an in-process Postgres (PGlite): no Supabase project or keys needed. |
 | `tracker/GPT-SETUP.md` | How to connect a custom GPT. |
 | `tracker/docs/HISTORY.md` | Full build history and lessons (archive). |
 | `netlify/gpt-core.mjs`, `gpt-fn.src.mjs` → `netlify/functions/gpt.mjs` | ChatGPT API. `gpt.mjs` is a generated bundle: run `bash netlify/build-gpt.sh`, never edit it. |
@@ -330,10 +344,10 @@ Work like a senior engineer on a product someone pays for.
 In priority order. This is a strong single-user prototype, not yet a
 multi-customer product.
 
-1. **No accounts, no server database.** Everything lives in one browser.
-   Clearing site data loses it; a new phone starts over; there is no way
-   to have real gym members. The ChatGPT API keeps a server *copy* in
-   Netlify Blobs, but that is not an account system. → **Supabase (next).**
+1. **Accounts are built and tested but not switched on (v69).** The code,
+   database and tests are done (§12). Still missing: the Supabase project
+   itself, its email sender, and a privacy policy. Until `cloud-config.js`
+   is filled in, everything still lives in one browser.
 2. **Coach hub stores one weight per member per lift.** Real gyms log
    each set (reps × weight, climbing, different set counts, bonus sets —
    see the paper sheets she sent). The marketing video already shows a
@@ -385,30 +399,36 @@ edit happens in the new site's repo.
 
 ## 10. The plan
 
-### Next: accounts + database (Supabase)
+### Next: switch accounts on (the code is done, see §12)
 She has a Supabase account (also used for her CRM). Use a **new,
-separate project** (`bermo-tracker`) — never the CRM project.
+separate project** (`bermo-tracker`), never the CRM project.
 
-Waiting on her: create the project, send the **Project URL** (safe to
-share). Then request the **anon/public key** through the secure
-credential form. **Never** use or ask for the `service_role` key.
+1. **Hers:** create the Supabase project `bermo-tracker` (she sets the
+   database password; a Claude never types or sees it).
+2. Run `supabase/migrations/0001_accounts_and_gyms.sql` in the SQL editor
+   (after the Supabase safety checks in §0b).
+3. Authentication settings: email provider on, "Confirm email" on, minimum
+   password length 8, and the two email templates ("Confirm signup" and
+   "Magic Link") changed to show the code: they must contain
+   `{{ .Token }}`. The app asks for a 6 digit code, never a link, because
+   a link opens Safari instead of the home-screen app on iPhone.
+4. Custom SMTP (Resend) in the project's auth settings. The built-in
+   sender only allows a few emails an hour, so a gym signing up on one
+   evening would lock everyone out. The Resend key goes into the Supabase
+   dashboard by her, never into chat or this repo.
+5. Put the Project URL and the anon key in `tracker/cloud-config.js`
+   (both are public by design). Record the URL in §0b. Bump the version.
+6. Live test with two real phones, then run `node tracker/tests/health.mjs`.
+7. Before real members: Supabase Pro (about $25 a month) for backups and
+   no pausing, a privacy policy and terms, and her decision on under-18s.
 
-Build:
-1. `@supabase/supabase-js` from a pinned CDN URL; config (URL + anon key)
-   via a small generated file or Netlify env at build time.
-2. Auth: email magic link + Sign in with Apple (Apple will require it once
-   other sign-ins exist in the iOS app).
-3. Tables with **row-level security on every table**:
-   `profiles`, `days` (or normalised `meals`, `sessions`), `weights`,
-   `plans`, `gyms`, `memberships` (user ↔ gym, role coach/member),
-   `classes`, `class_sets`.
-4. Sync: keep localStorage as the offline cache; write-through to
-   Supabase; merge on login; one-time import of existing local data.
-5. Move the ChatGPT API off Netlify Blobs onto Supabase with a per-user
-   token.
-6. Delete-my-data and export in Settings.
-7. Free tier pauses after a week idle: tell her to upgrade (~$25/mo)
-   before real members use it.
+### After that
+- Move the ChatGPT API off Netlify Blobs onto Supabase with a per-user
+  token (today it is one shared token, so it is hidden on Vercel).
+- Sign in with Apple (required once there is an iOS build with other
+  sign-ins).
+- Move the coach hub's member logs out of the coach's phone storage (§12
+  "Known limits").
 
 ### Then: make the app match the marketing
 - Per-set class logging for coaches (Set / Previous / Lbs / Reps / tick,
@@ -435,6 +455,9 @@ label on the new site.
 ---
 
 ## 11. Version history (short)
+
+**v69 (Dec 18, 2026): accounts, gyms, sync, weekly health check.** See §12
+and §13. With `cloud-config.js` empty the app behaves exactly like v68.
 
 v7–v41 rebuilds, IA, design system, one write path, week durability ·
 v42–v45 Home + Hevy-style workout flow · v48–v51 exercise libraries + line
@@ -463,3 +486,124 @@ equal on purpose; never show "assisted" as a faded or grey fill, use the
 stripe pattern; no equipment brand names in lift names or copy.
 
 Full detail: `tracker/docs/HISTORY.md`.
+
+---
+
+## 12. Accounts, gyms and sync (v69)
+
+**Off by default.** `tracker/cloud-config.js` has an empty `url` and
+`anonKey`. Empty = no Account card, no sign-in, no network calls, same
+app as v68. Filling both in switches everything below on.
+
+**What a person sees**
+- Settings → Account, and "Sign in or create an account" on the first
+  setup screen. Email + password. The email is the username.
+- "Get a new password": type the email, get a 6 digit code, choose a new
+  password. If no account uses that email the app says so, which is also
+  how someone finds out which email they used. Signed in: "Set a new
+  password" in the Account card.
+- **No stored password hint, on purpose.** A hint has to be shown to
+  anyone who types the email, so it gives a stranger a clue to someone
+  else's health log. "Show password" plus an always-available reset do
+  the same job. Do not add a hint field.
+- A gym owner taps "Create a gym", then hands out a member code or a coach
+  code (8 characters, 14 days). A coach can also make a personal code that
+  gives an existing roster entry its history ("Give an existing member
+  their history").
+- Signing out on a shared tablet removes that person's log from the
+  device once it is saved. Delete my account removes the login and the
+  saved log.
+
+**How it is stored**
+- The state is split into small documents so two devices never overwrite
+  each other's whole log. Personal: `day:<date>`, `meta:<key>`,
+  `meta:plan/<week>` in `user_docs`. Gym: `member:<id>`, `workout:<id>`,
+  `plan:<date>`, `mday:<member>|<date>` in `gym_docs`. Every document is
+  wrapped `{ "v": ... }` and has a server `rev`.
+- A push only overwrites when its `base_rev` matches. Otherwise the server
+  copy comes back and is merged; a merge never drops a logged item.
+- Kept on the device only, never uploaded: `coach` (it becomes gym
+  documents instead), `gpt`, `ai` (her own API key), `exPhotos`, `ui`.
+- Local storage key per user: `bermo.tracker.u.<uid>`. The signed-in user
+  id is in `localStorage["bermo.cloud.uid"]`; sync bookkeeping is in
+  `bermo.cloud.sync.<uid>`. Sign-in and sign-out reload the page.
+- All database access goes through functions (`push_user_docs`,
+  `pull_user_docs`, `push_gym_docs`, `pull_gym_docs`, `my_gyms`,
+  `create_gym`, `create_invite`, `join_gym`, `make_claim_code`,
+  `claim_member`, `set_gym_role`, `leave_gym`, `delete_my_account`). Row
+  level security is on every table and signed-out visitors get nothing.
+
+**Who can see what** (proved by `supabase/tests/rls.mjs`)
+- A personal log (food, weight, health notes) is readable and writable by
+  its owner only. **A coach or gym owner can never read it.** There is no
+  policy that lets them, so do not add one without her say-so.
+- Members read the gym's plan and workouts and their own class log.
+  Coaches read and write the roster and every member's class log. Only
+  owners change roles; the last owner cannot be removed.
+- Wrong codes are rate limited (10 an hour per person).
+
+**Safety nets** (proved by `supabase/tests/e2e.mjs`)
+- A blank phone that has synced before takes the account's copy instead
+  of uploading "nothing".
+- A sync that would delete 3 or more documents and over 30% of the account
+  restores instead, unless the user chose Reset all.
+- First contact merges with the account winning field by field.
+- One coach pressing "clear" cannot wipe the gym. Inside a real gym the
+  "Load demo gym" and "Clear coach data" buttons are hidden.
+- An old app version cannot overwrite newer data (schema check).
+
+**Known limits (not fixed)**
+- The coach hub still keeps every member's class log in the coach's phone
+  storage (about 5 MB). Roughly 19,000 member-days fit: about a year for
+  100 active members. Past that, the oldest logs need to live on the
+  server only. This is the first thing to build for a big gym.
+- One gym per person. A coach who works at two gyms needs two logins.
+- A coach correcting a member's lift after it synced updates the member's
+  log but does not take back a PR the first entry created.
+- The ChatGPT link is one shared token and a Netlify function, and the
+  brain dump is a Netlify function. Neither exists on Vercel, so the
+  ChatGPT card is hidden there (`hideGpt` in `cloud-config.js`).
+- No Sign in with Apple yet. No privacy policy or terms yet.
+- Not proved here: Supabase's own email delivery and the real
+  `supabase-js` library against a real project. `cloud.js` swaps the
+  client for a stand-in that sends the same database calls to the real
+  SQL. The first live sign-in is the test for the rest.
+
+**Test seam:** `window.__bermoTestClient` replaces the Supabase client
+(used only by `tracker/tests/cloud.js`).
+
+**Hosting (Vercel).** `vercel.json` and `.vercelignore` at the repo root
+make a Vercel deploy contain only `tracker/` (plus the favicon), with `/`
+sent to `/tracker/`. The old website is never uploaded there. Deploy with
+`vercel deploy --prod` from the repo root only after `vercel project ls`
+shows the linked project is `bermo-tracker`. This is separate from
+Netlify: the "never run `netlify deploy`" rule in §0b still stands.
+
+---
+
+## 13. Weekly health check
+
+`node tracker/tests/health.mjs` runs every suite, opens every address in
+`tracker/tests/health-live.json`, and (once accounts are on) checks that
+Supabase answers and that a signed-out visitor can read and write
+nothing. It writes `tracker/tests/health-report/last.txt` and `last.json`
+(ignored by git) and exits 1 if anything failed. It changes nothing.
+
+Two scheduled tasks in the Claude desktop app on her Mac use it
+(`~/.claude/scheduled-tasks/`):
+
+| Task | When | What |
+|---|---|---|
+| `fitness-app-weekly-check` | Sunday 6:00 pm | Runs the check. All green: stops, no email. Anything red twice in a row: emails the report to her, filed straight into her Gmail label for health reports (never her inbox). Fixes nothing. How it files the email is written in the task's own prompt on her Mac, not in this public repo. |
+| `fitness-app-monday-fix` | Monday 8:30 am | Looks in that label for a "Fitness app check" failure email from the past 8 days. Also checks the date in `last.json`: if the Sunday check did not run, it runs it now, so a silent week is never mistaken for a healthy one. Fixes what failed inside the rules in this file, re-runs the check, pushes the work branch, and files a second email in the same label with "Fixed" and "Needs you". |
+
+If you are a Claude reading this on a Monday because of a failure email:
+read this whole file first, reproduce the failure with the command above,
+and never fix by pushing to `main`, the deploy branch, Netlify, or by
+changing Supabase settings. Those go under "Needs you".
+
+Limits: both tasks only run while the Claude app is open and the Mac is
+awake (a missed run starts at the next launch). Change how often by
+editing the task's schedule in the app. When the app is on Vercel with
+real members, add a Vercel cron that calls the live checks so it runs
+with the Mac off.

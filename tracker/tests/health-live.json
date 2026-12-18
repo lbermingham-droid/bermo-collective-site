@@ -1,0 +1,4 @@
+[
+  { "name": "Vercel (the app's own address)", "url": "https://bermo-tracker.vercel.app/tracker/", "expectCurrent": true },
+  { "name": "Netlify preview", "url": "https://deploy-preview-1--quiet-youtiao-0e2544.netlify.app/tracker/", "since": 69 }
+]

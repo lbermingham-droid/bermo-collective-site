@@ -1,0 +1,8 @@
+{
+  "name": "bermo-tracker-db-tests",
+  "private": true,
+  "type": "module",
+  "description": "Runs the Supabase migration in an in-process Postgres (PGlite) and proves the access rules. No Supabase project or keys needed.",
+  "scripts": { "test": "node rls.mjs && node e2e.mjs", "health": "node ../../tracker/tests/health.mjs" },
+  "devDependencies": { "@electric-sql/pglite": "0.6.3", "playwright": "1.60.0" }
+}

@@ -21,12 +21,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=68">
-<script src="./theme.js?v=68"></script>
+<link rel="stylesheet" href="./styles.css?v=69">
+<script src="./theme.js?v=69"></script>
 </head>
 <body>
 
 <!-- ============ AUTH / GATE ============ -->
+<section id="cloudWait" class="ob hidden">
+  <div class="ob-card">
+    <div class="ob-brand">BERMO<span>.</span> <i>Tracker</i></div>
+    <p class="ob-step">Getting your log</p>
+  </div>
+</section>
 <section id="gate" class="ob">
   <div class="ob-card">
     <div class="ob-brand">BERMO<span>.</span> <i>Tracker</i></div>
@@ -47,6 +53,7 @@
       </div>
       <label class="ob-f" id="wizHtRowMetric" style="display:none"><span>Height (cm)</span><input type="number" id="wizHeightCm" value="165" min="100" max="220" step="any" inputmode="decimal"></label>
       <label class="ob-f"><span>Weight <em id="wizWtUnit">(lb)</em></span><input type="number" id="wizWeight" value="150" min="60" max="500" step="any" inputmode="decimal" required></label>
+      <button type="button" class="ob-add hidden" id="gateSignIn">Sign in or create an account</button>
     </div>
 
     <div class="wiz-step" data-step="2">
@@ -118,7 +125,7 @@
     <div class="tb-left">
       <div class="tb-logo">
         <span class="tb-top">BERMO<span class="c">.</span></span>
-        <span class="tb-bot">TRACKER <span id="appVer" style="font-size:8px;opacity:.5;font-weight:600;letter-spacing:.5px">v68</span></span>
+        <span class="tb-bot">TRACKER <span id="appVer" style="font-size:8px;opacity:.5;font-weight:600;letter-spacing:.5px">v69</span></span>
       </div>
     </div>
     <nav class="tb-nav" id="tabNav">
@@ -954,6 +961,14 @@
           <p id="ahStatus" style="font-size:12px;color:#888;margin:10px 0 0">No imports yet.</p>
         </div>
 
+        <div class="card span-12 hidden" id="acctCard">
+          <div class="card-head">
+            <span class="card-eyebrow">Account</span>
+            <span class="card-meta" id="acctStatus">off</span>
+          </div>
+          <div id="acctBody"></div>
+        </div>
+
         <div class="card span-12" id="coachCard">
           <div class="card-head"><span class="card-eyebrow">Coach hub</span><span class="card-meta">demo</span></div>
           <p class="gpt-p">A hub for a coach who tracks every gym member: visits, lifts, PRs, by day, week, month, year, all time or a custom range, plus saved workouts applied to a whole month in one tap. Separate from your own log.</p>
@@ -1130,11 +1145,13 @@
 <div class="toast" id="toast" aria-live="polite"></div>
 
 <script src="/tracker/vendor/chart.umd.js"></script>
-<script src="./data.js?v=68"></script>
-<script src="./exdb.js?v=68"></script>
-<script src="./repdb.js?v=68"></script>
-<script src="./bryl.js?v=68"></script>
-<script src="./body.js?v=68"></script>
-<script src="./app.js?v=68"></script>
+<script src="./data.js?v=69"></script>
+<script src="./exdb.js?v=69"></script>
+<script src="./repdb.js?v=69"></script>
+<script src="./bryl.js?v=69"></script>
+<script src="./body.js?v=69"></script>
+<script src="./cloud-config.js?v=69"></script>
+<script src="./cloud-core.js?v=69"></script>
+<script src="./app.js?v=69"></script>
 </body>
 </html>

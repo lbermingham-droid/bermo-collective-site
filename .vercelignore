@@ -1,0 +1,10 @@
+# The Vercel project "bermo-tracker" hosts ONLY the app. Everything else in
+# this repo (the old website, the ad project, the studio) is never uploaded.
+/*
+!/tracker
+!/favicon.svg
+!/vercel.json
+/tracker/tests
+/tracker/docs
+/tracker/CLAUDE.md
+/tracker/GPT-SETUP.md

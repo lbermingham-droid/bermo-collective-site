@@ -1,10 +1,12 @@
 /* BERMO TRACKER service worker — offline support + notifications */
-const CACHE = "bermo-tracker-v68";
+const CACHE = "bermo-tracker-v69";
 const ASSETS = [
   "/tracker/",
   "/tracker/index.html",
   "/tracker/styles.css",
   "/tracker/theme.js",
+  "/tracker/cloud-config.js",
+  "/tracker/cloud-core.js",
   "/tracker/app.js",
   "/tracker/data.js",
   "/tracker/exdb.js",
@@ -12,6 +14,7 @@ const ASSETS = [
   "/tracker/bryl.js",
   "/tracker/body.js",
   "/tracker/vendor/chart.umd.js",
+  "/tracker/vendor/supabase.js",
   "/tracker/manifest.json",
   "/favicon.svg"
 ];

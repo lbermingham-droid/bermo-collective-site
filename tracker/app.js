@@ -57,7 +57,11 @@ function on(sel, evt, fn){
 // marketing site. It uses its own storage key, starts from a made-up gym
 // on every load, and never reads or writes the real tracker's data.
 const DEMO = /[?&]demo=gym\b/.test(location.search);
-const KEY = DEMO ? "bermo.tracker.demo" : "bermo.tracker.v1";
+// ACCOUNTS (v69): when someone is signed in on this device their log lives
+// under their own key, so two people sharing a phone or a front-desk tablet
+// never see each other's data. Signed out = the original key, unchanged.
+const CLOUD_UID = DEMO ? "" : (() => { try{ return localStorage.getItem("bermo.cloud.uid") || ""; }catch(e){ return ""; } })();
+const KEY = DEMO ? "bermo.tracker.demo" : (CLOUD_UID ? "bermo.tracker.u." + CLOUD_UID : "bermo.tracker.v1");
 const SCHEMA = 3;
 // Every saved shape change gets a migration here. Without this, an old
 // phone opening a new build got silently wrong numbers, not an error.
@@ -115,6 +119,7 @@ function save(){
     localStorage.setItem(KEY, JSON.stringify(state));
     _saveWarned = false;
     try{ _gptSchedulePush(); }catch(e){ _report("gpt schedule", e); }
+    try{ _cloudSchedule(); }catch(e){ /* cloud block not initialised yet */ }
     return true;
   }catch(err){
     const quota = err && (err.name === "QuotaExceededError"
@@ -198,9 +203,19 @@ let currentDate = todayKey();
 
 // ---------- INIT / GATE ----------
 function init(){
+  // Signed in on a new phone: get the log first, then decide (see CLOUD block).
+  if(cloudNeedsFirstFetch()){
+    $("#gate").classList.add("hidden"); $("#app").classList.add("hidden");
+    bindGlobal();
+    cloudFirstFetch().then(_initEnter, _initEnter);
+    return;
+  }
+  _initEnter();
+  bindGlobal();
+}
+function _initEnter(){
   if(state.profile.onboarded){ enterApp(); }
   else { showGate(); }
-  bindGlobal();
   // Apply preferred start tab if set
   if(state.profile.onboarded && state.profile.startTab && state.profile.startTab !== "dashboard"){
     setTimeout(() => { try{ go(state.profile.startTab); }catch(e){ _report("caught", e); } }, 0);
@@ -1573,12 +1588,17 @@ function confirmDestructive(opts, onYes){
 function resetAll(){
   confirmDestructive({
     title: "Wipe everything?",
-    body: "Every meal, workout, weigh-in, goal and note in this app will be deleted from this device. There is no undo and no copy on a server.",
+    body: cloudSignedIn()
+      ? "Every meal, workout, weigh-in, goal and note will be deleted from this device and from your account. There is no undo."
+      : "Every meal, workout, weigh-in, goal and note in this app will be deleted from this device. There is no undo and no copy on a server.",
     warn: "Export a backup first — that file restores everything.",
     cta: "WIPE IT ALL",
     exportFirst: true,
   }, () => {
+    const gymHub = cloudSignedIn() ? state.coach : null;   // a personal wipe never touches the gym
     state = defaultState();
+    if(gymHub) state.coach = gymHub;
+    try{ if(cloudSignedIn()){ cloudMeta().wipe = true; cloudMetaSave(); } }catch(e){ _report("cloud wipe", e); }
     save();
     showGate();
   });
@@ -15099,6 +15119,12 @@ function renderCoachWorkoutEdit(root, c, ui){
 function renderCoachSetting(){
   const cb = document.getElementById("coachEnabled"); if(cb) cb.checked = coachOn();
   const row = document.getElementById("moreCoachRow"); if(row) row.classList.toggle("hidden", !coachOn());
+  // Inside a real gym the hub is shared: loading the demo gym or clearing
+  // it from one phone would hit every coach, so those two buttons go away.
+  let inGym = false;
+  try{ const g = cloudSignedIn() && cloudMeta().gym; inGym = !!(g && g.role !== "member"); }catch(e){ _report("coach setting gym", e); }
+  ["coachDemoBtn", "coachClearBtn"].forEach(id => { const b = document.getElementById(id); if(b) b.classList.toggle("hidden", inGym); });
+  const gc = document.getElementById("gptCard"); if(gc && CLOUD_CFG.hideGpt) gc.classList.add("hidden");
   const card = document.getElementById("coachCard"); if(!card || card._bound) return; card._bound = true;
   cb.addEventListener("change", () => { coachSt().enabled = cb.checked; save(); renderCoachSetting(); toast(cb.checked ? "Coach hub on — it is on Home" : "Coach hub off", "cyan"); });
   document.getElementById("coachDemoBtn").addEventListener("click", () => { coachSt().enabled = true; coachLoadDemo(); renderCoachSetting(); toast("Demo gym loaded", "cyan"); go("coach"); });
@@ -15312,6 +15338,7 @@ function renderSettings(){
   renderAISetup();
   try{ renderCoachSetting(); }catch(e){ _report("coach setting", e); }
   try{ renderGptLink(); }catch(e){ _report("gpt link", e); }
+  try{ renderAccount(); }catch(e){ _report("account", e); }
   try{ renderDiagnostics(); }catch(e){ _report("diag", e); }
 }
 
@@ -15475,6 +15502,610 @@ function demoSeed(){
   go(/[?&]view=member\b/.test(location.search) ? "dashboard" : "coach");
 }
 if(DEMO) onReady(demoSeed);
+
+// =================================================================
+// ACCOUNTS + CLOUD (v69) — Supabase
+// Off unless tracker/cloud-config.js holds a project URL and anon key, and
+// never on in demo mode. With it off the app behaves exactly as before:
+// one browser, no server.
+//
+// With it on: a person signs in with an email code. Their log is kept in
+// this browser (so the gym basement with no signal still works) AND saved
+// to their account, split into small documents; two phones are merged, not
+// overwritten. A coach's hub belongs to the GYM, not to the coach's phone:
+// every coach of that gym sees the same roster and class, and a member who
+// joins gets their own class lifts in their own log. Rules and merge logic
+// are in tracker/cloud-core.js; the database and its access rules are in
+// supabase/migrations/. What each person can see is enforced by the
+// database, not by this file.
+//
+// Storage keys:
+//   bermo.cloud.uid            who is signed in on this device (chooses KEY)
+//   bermo.tracker.u.<uid>      that person's log
+//   bermo.cloud.sync.<uid>     sync bookkeeping (revisions seen, gym, cursor)
+//   bermo.cloud.auth           the sign-in session (managed by supabase-js)
+// =================================================================
+const CC = window.BERMO_CLOUD_CORE || null;
+const CLOUD_CFG = window.BERMO_CLOUD || {};
+function cloudConfigured(){ return !DEMO && !!CC && !!(CLOUD_CFG.url && CLOUD_CFG.anonKey); }
+function cloudSignedIn(){ return cloudConfigured() && !!CLOUD_UID; }
+const CLOUD_SYNC_KEY = "bermo.cloud.sync." + CLOUD_UID;
+
+let _cloudMeta = null;
+function cloudMeta(){
+  if(_cloudMeta) return _cloudMeta;
+  let m = null;
+  try{ m = JSON.parse(localStorage.getItem(CLOUD_SYNC_KEY) || "null"); }catch(e){ _report("cloud meta", e); }
+  m = (m && typeof m === "object") ? m : {};
+  m.user = m.user || { shadow: {}, cursor: null };
+  m.user.shadow = m.user.shadow || {};
+  m.gymDocs = m.gymDocs || {}; m.applied = m.applied || {}; m.gyms = m.gyms || [];
+  return (_cloudMeta = m);
+}
+function cloudMetaSave(){
+  if(!CLOUD_UID) return;
+  try{ localStorage.setItem(CLOUD_SYNC_KEY, JSON.stringify(cloudMeta())); }catch(e){ _report("cloud meta save", e); }
+}
+
+let _sbP = null;
+function cloudClient(){
+  if(_sbP) return _sbP;
+  _sbP = new Promise((resolve, reject) => {
+    if(window.__bermoTestClient) return resolve(window.__bermoTestClient);
+    const make = () => {
+      try{
+        resolve(window.supabase.createClient(CLOUD_CFG.url, CLOUD_CFG.anonKey, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "bermo.cloud.auth" },
+        }));
+      }catch(e){ _sbP = null; reject(e); }
+    };
+    if(window.supabase && window.supabase.createClient) return make();
+    const s = document.createElement("script");
+    s.src = "./vendor/supabase.js?v=2.109.0";
+    s.onload = make;
+    s.onerror = () => { _sbP = null; reject(new Error("Could not load sign-in. Check your connection.")); };
+    document.head.appendChild(s);
+  });
+  return _sbP;
+}
+async function cloudRpc(name, args){
+  const sb = await cloudClient();
+  const { data, error } = await sb.rpc(name, args || {});
+  if(error) throw new Error(error.message || String(error));
+  return data;
+}
+
+// ---- sync ---------------------------------------------------------
+let _cloudBusy = false, _cloudAgain = false, _cloudT = null, _cloudErr = null, _cloudNeedsUpdate = false, _cloudGymsAt = 0;
+function _cloudSchedule(ms){
+  if(!cloudSignedIn()) return;
+  clearTimeout(_cloudT);
+  _cloudT = setTimeout(() => { cloudSync(); }, ms == null ? 3000 : ms);
+}
+// Never redraw under someone's fingers: a coach typing a weight or a member
+// mid-workout keeps their screen until they pause.
+function _cloudUiBusy(){
+  const a = document.activeElement;
+  if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+  return !!document.querySelector("#modal.open, .workout-overlay.open, #detailOverlay.open, #fabSheet.open");
+}
+let _cloudRenderT = null, _cloudRenderTries = 0;
+function _cloudRenderSoon(){
+  clearTimeout(_cloudRenderT);
+  if(_cloudUiBusy() && _cloudRenderTries < 120){ _cloudRenderTries++; _cloudRenderT = setTimeout(_cloudRenderSoon, 2500); return; }
+  _cloudRenderTries = 0;
+  try{ if(state.profile.onboarded) renderAll(); }catch(e){ _report("cloud render", e); }
+}
+
+function _cloudApplyMemberRows(meta){
+  if(!meta.gym || meta.gym.role !== "member" || !meta.gym.memberId) return 0;
+  const todo = CC.planMemberApply(meta.gymDocs, meta.gym.memberId, meta.applied, todayKey());
+  todo.forEach(it => {
+    const day = state.days[it.date];
+    // only rows this feature wrote (gymKey) are ever removed
+    if(day && Array.isArray(day.sessions)){
+      for(let i = day.sessions.length - 1; i >= 0; i--){ if(day.sessions[i] && day.sessions[i].gymKey === it.key) day.sessions.splice(i, 1); }
+    }
+    it.rows.forEach(r => logSession(it.date, { name: String(r.name).slice(0, 60), type: "strength", weight: +r.weight || 0, reps: +r.reps || 0,
+      sets: Math.min(50, Math.max(1, Math.round(+r.sets || 1))), notes: "Class", src: "gym", gymKey: it.key }, { quiet: true }));
+    if(it.hash) meta.applied[it.key] = it.hash; else delete meta.applied[it.key];
+  });
+  return todo.length;
+}
+
+async function _cloudSyncGym(meta){
+  let changed = 0;
+  if(!_cloudGymsAt || Date.now() - _cloudGymsAt > 5 * 60000){
+    meta.gyms = (await cloudRpc("my_gyms")) || [];
+    _cloudGymsAt = Date.now();
+  }
+  const g = meta.gyms.find(x => x.role !== "member") || meta.gyms[0] || null;
+  if(!g){
+    if(meta.gym){
+      // access ended (removed, or the gym closed): the roster leaves this phone
+      if(meta.gym.role !== "member"){ state.coach = { enabled: false, members: [], logs: {}, workouts: [], ui: {} }; changed++; }
+      meta.gym = null; meta.gymDocs = {};
+    }
+    return changed;
+  }
+  const staff = g.role !== "member";
+  const sameSpace = meta.gym && meta.gym.id === g.id && (meta.gym.role !== "member") === staff;
+  if(!sameSpace){
+    const mine = meta.gym && meta.gym.id === g.id && meta.gym.fresh;   // just created here: upload this phone's hub
+    if(staff && !mine){
+      const c = state.coach;
+      if(c && ((c.members || []).length || (c.workouts || []).length)){
+        // a hub that was on this phone before joining is set aside, never mixed into a real gym
+        try{ localStorage.setItem("bermo.coach.backup." + Date.now(), JSON.stringify(c)); }catch(e){ _report("coach backup", e); }
+      }
+      state.coach = { enabled: true, members: [], logs: {}, workouts: [], ui: (c && c.ui) || {} };
+      changed++;
+    }
+    meta.gym = { id: g.id, shadow: {}, cursor: null };
+    meta.gymDocs = {}; meta.applied = {};
+  }
+  meta.gym.role = g.role; meta.gym.name = g.name; meta.gym.memberId = g.member_id || null; delete meta.gym.fresh;
+  const sp = {
+    merge: CC.mergeGymDoc, shadow: meta.gym.shadow, cursor: meta.gym.cursor, canPush: staff,
+    pull: (since, limit) => cloudRpc("pull_gym_docs", { p_gym: g.id, p_since: since, p_limit: limit }),
+    push: (batch) => cloudRpc("push_gym_docs", { p_gym: g.id, p_docs: batch }),
+  };
+  if(staff){
+    const c = coachSt();
+    if(!c.enabled){ c.enabled = true; changed++; }
+    sp.getDocs = () => CC.coachToGymDocs(coachSt());
+    sp.applyDoc = (d) => CC.applyGymDoc(coachSt(), d);
+  } else {
+    sp.getDocs = () => meta.gymDocs;
+    sp.applyDoc = (d) => { const id = CC.idOf(d); if(d.deleted) delete meta.gymDocs[id]; else meta.gymDocs[id] = { kind: d.kind, key: d.key, data: d.data }; };
+  }
+  const st = await CC.syncSpace(sp);
+  meta.gym.cursor = sp.cursor;
+  changed += st.applied;
+  if(!staff) changed += _cloudApplyMemberRows(meta);
+  return changed;
+}
+
+async function cloudSync(){
+  if(!cloudSignedIn()){ return false; }
+  if(!navigator.onLine){ _cloudRenderStatus(); return false; }
+  if(_cloudBusy){ _cloudAgain = true; return false; }
+  _cloudBusy = true; _cloudAgain = false;
+  const meta = cloudMeta();
+  let changed = 0, ok = false;
+  try{
+    const sb = await cloudClient();
+    const s = await sb.auth.getSession();
+    const sess = s && s.data && s.data.session;
+    if(!sess || !sess.user || sess.user.id !== CLOUD_UID){ meta.signedOut = true; throw new Error("Sign in again to keep saving"); }
+    meta.signedOut = false; meta.email = sess.user.email || meta.email || "";
+    const sp = {
+      getDocs: () => CC.stateToUserDocs(state), applyDoc: (d) => CC.applyUserDoc(state, d), merge: CC.mergeUserDoc, schema: SCHEMA,
+      shadow: meta.user.shadow, cursor: meta.user.cursor,
+      allowMassDelete: !!meta.wipe, lostLocal: () => !state.profile.onboarded,
+      pull: (since, limit) => cloudRpc("pull_user_docs", { p_since: since, p_limit: limit }),
+      push: (batch) => cloudRpc("push_user_docs", { p_docs: batch }),
+    };
+    const st = await CC.syncSpace(sp);
+    meta.user.cursor = sp.cursor; meta.wipe = false;
+    changed += st.applied;
+    _cloudNeedsUpdate = !!st.needsUpdate;
+    if(st.skipped && st.skipped.length) _report("cloud", "too large to save: " + st.skipped.join(", "));
+    changed += await _cloudSyncGym(meta);
+    meta.last = new Date().toISOString(); meta.synced = true;
+    _cloudErr = null; ok = true;
+  }catch(e){
+    _cloudErr = String(e && e.message || e).slice(0, 160); _report("cloud sync", e);
+  }finally{
+    _cloudBusy = false;
+    cloudMetaSave();
+    if(changed){
+      try{ state = migrate(state); }catch(e){ _report("cloud migrate", e); }
+      try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){ save(); }
+      _cloudRenderSoon();
+    }
+    _cloudRenderStatus();
+    if(_cloudAgain) _cloudSchedule(1500);
+  }
+  return ok;
+}
+function _cloudPending(){
+  try{
+    const m = cloudMeta();
+    if(CC.planPush(CC.stateToUserDocs(state), m.user.shadow, SCHEMA).out.length) return true;
+    if(m.gym && m.gym.role !== "member" && CC.planPush(CC.coachToGymDocs(coachSt()), m.gym.shadow, SCHEMA).out.length) return true;
+  }catch(e){ _report("cloud pending", e); }
+  return false;
+}
+
+// ---- sign in / out --------------------------------------------------
+// One signed-out form, used by Settings → Account and by the welcome
+// screen. Stages:
+//   signin  email + password
+//   create  email + new password  (then a code, if the project confirms emails)
+//   reset   email                 (then a code + a new password)
+//   code    the emailed 6 digit code
+// The username IS the email. "Get a new password" doubles as "which email
+// did I use": it says plainly when no account uses the email typed.
+// There is deliberately no stored password hint: a hint has to be shown to
+// anyone who types the email, so it hands a stranger a clue to someone
+// else's health log. "Show password" and an always-available reset do the
+// same job safely.
+let _acctStage = "signin", _acctEmail = "", _acctBusy = false, _acctCode = null, _acctCodeFor = "reset";
+const _acctEmailOk = (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v);
+function _authMsg(error, fallback){
+  const m = String((error && error.message) || "").toLowerCase();
+  if(/invalid login credentials/.test(m)) return "That email and password do not match. Check both, or get a new password.";
+  if(/already registered|already exists|already been registered/.test(m)) return "An account already uses that email. Sign in, or get a new password.";
+  if(/signups not allowed|user not found/.test(m)) return "No account uses that email. Check the spelling or try another email.";
+  if(/rate limit|too many|security purposes/.test(m)) return "Too many tries. Wait a minute, then try again.";
+  if(/(expired|invalid)/.test(m) && /(token|otp|code)/.test(m)) return "That code did not work. Check it, or send a new one.";
+  if(/password/.test(m) && /(least|short|weak|characters)/.test(m)) return "Use a password with at least 8 characters.";
+  if(/not confirmed/.test(m)) return "This email is not confirmed yet. Tap Get a new password to get a code.";
+  return (error && error.message) || fallback;
+}
+async function cloudSignInPassword(email, password){
+  const sb = await cloudClient();
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if(error || !data || !data.user) throw new Error(_authMsg(error, "Could not sign in"));
+  await cloudAdopt(data.user);
+}
+// true = signed in already; false = a confirmation code is on its way.
+async function cloudCreateAccount(email, password){
+  const sb = await cloudClient();
+  const { data, error } = await sb.auth.signUp({ email, password });
+  if(error) throw new Error(_authMsg(error, "Could not create the account"));
+  const u = data && data.user;
+  if(u && Array.isArray(u.identities) && u.identities.length === 0) throw new Error(_authMsg({ message: "already registered" }));
+  if(u && data.session){ await cloudAdopt(u); return true; }
+  return false;
+}
+async function cloudSendReset(email){
+  const sb = await cloudClient();
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+  if(error) throw new Error(_authMsg(error, "Could not send the code"));
+}
+async function cloudFinishCode(email, code, newPassword){
+  const sb = await cloudClient();
+  const { data, error } = await sb.auth.verifyOtp({ email, token: code, type: _acctCodeFor === "signup" ? "signup" : "email" });
+  if(error || !data || !data.user) throw new Error(_authMsg(error || { message: "invalid token" }, "That code did not work"));
+  if(_acctCodeFor === "reset" && newPassword){
+    const up = await sb.auth.updateUser({ password: newPassword });
+    // signed in either way; say so if the password itself was not saved
+    if(up && up.error){ try{ sessionStorage.setItem("bermo.cloud.note", "You are signed in, but the new password was not saved. Set it again in Settings, Account."); }catch(e){ _report("cloud note", e); } }
+  }
+  await cloudAdopt(data.user);
+}
+function cloudSetPassword(){
+  openNameModal({ title: "Set a new password", label: "New password", type: "password", maxlength: 72, cta: "Save",
+    hint: "At least 8 characters. You stay signed in on this device.", emptyMsg: "Enter a new password" }, async (pw) => {
+    if(pw.length < 8){ toast("Use a password with at least 8 characters", "pink"); return; }
+    try{
+      const sb = await cloudClient();
+      const { error } = await sb.auth.updateUser({ password: pw });
+      if(error) throw new Error(_authMsg(error, "Could not save the password"));
+      toast("New password saved", "cyan");
+    }catch(e){ toast(String(e.message || e), "err"); }
+  });
+}
+function _acctAuthHtml(){
+  const e = escape(_acctEmail);
+  const email = `<label class="span-2"><span>Email</span><input type="email" data-a="email" inputmode="email" autocomplete="username" placeholder="you@example.com" value="${e}"></label>`;
+  const show = `<button type="button" class="btn btn-ghost span-2" data-a="show">Show password</button>`;
+  if(_acctStage === "code"){
+    const reset = _acctCodeFor === "reset";
+    return `<p class="gpt-p">We sent a 6 digit code to <b>${e}</b>. It can take a minute. Check spam if you do not see it.</p>
+      <form class="form form-grid" data-a="form">
+        <label class="span-2"><span>Code</span><input type="text" data-a="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456"></label>
+        ${reset ? `<label class="span-2"><span>New password</span><input type="password" data-a="pw" autocomplete="new-password" maxlength="72" placeholder="At least 8 characters"></label>${show}` : ""}
+        <button type="submit" class="btn btn-cyan">${reset ? "Save and sign in" : "Finish"}</button>
+        <button type="button" class="btn btn-ghost" data-a="to-${reset ? "reset" : "create"}">Back</button>
+      </form>`;
+  }
+  if(_acctStage === "reset"){
+    return `<p class="gpt-p">Enter the email on your account. We email you a code, then you choose a new password. If no account uses that email, we tell you, so this is also how to check which email you used.</p>
+      <form class="form form-grid" data-a="form">
+        ${email}
+        <button type="submit" class="btn btn-cyan">Email me a code</button>
+        <button type="button" class="btn btn-ghost" data-a="to-signin">Back</button>
+      </form>`;
+  }
+  if(_acctStage === "create"){
+    return `<p class="gpt-p">Your email is your username. Your log is saved to your account and comes back on any phone.</p>
+      <form class="form form-grid" data-a="form">
+        ${email}
+        <label class="span-2"><span>Password</span><input type="password" data-a="pw" autocomplete="new-password" maxlength="72" placeholder="At least 8 characters"></label>
+        ${show}
+        <button type="submit" class="btn btn-cyan">Create account</button>
+        <button type="button" class="btn btn-ghost" data-a="to-signin">Back</button>
+      </form>`;
+  }
+  return `<p class="gpt-p">Sign in to save your log to your account and get it back on any phone. Gym members and coaches sign in here too.</p>
+    <form class="form form-grid" data-a="form">
+      ${email}
+      <label class="span-2"><span>Password</span><input type="password" data-a="pw" autocomplete="current-password" maxlength="72" placeholder="Your password"></label>
+      ${show}
+      <button type="submit" class="btn btn-cyan">Sign in</button>
+      <button type="button" class="btn btn-ghost" data-a="to-create">Create account</button>
+      <button type="button" class="btn btn-ghost span-2" data-a="to-reset">Get a new password</button>
+    </form>
+    <p class="gpt-p">Forgot which email you used? Your email is your username. Tap Get a new password and type it. If no account uses that email, we say so.</p>`;
+}
+function _acctAuthBind(root, rerender){
+  const q = (a) => root.querySelector('[data-a="' + a + '"]');
+  const val = (a) => { const el = q(a); return el ? String(el.value || "") : ""; };
+  const keepEmail = () => { const v = val("email").trim().toLowerCase(); if(v) _acctEmail = v; return _acctEmail; };
+  const go = (stage) => { keepEmail(); _acctStage = stage; const a = document.activeElement; if(a && root.contains(a) && a.blur) a.blur(); rerender(); };
+  const needEmail = () => { const v = keepEmail(); if(!_acctEmailOk(v)){ toast("Enter your email", "pink"); return ""; } return v; };
+  const needPw = () => { const p = val("pw"); if(p.length < 8){ toast("Use a password with at least 8 characters", "pink"); return ""; } return p; };
+  const show = q("show");
+  if(show) show.addEventListener("click", () => { const p = q("pw"); if(!p) return; const on = p.type === "password"; p.type = on ? "text" : "password"; show.textContent = on ? "Hide password" : "Show password"; });
+  ["signin", "create", "reset"].forEach(s => { const b = q("to-" + s); if(b) b.addEventListener("click", () => go(s)); });
+  const form = q("form"); if(!form) return;
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if(_acctBusy) return; _acctBusy = true;
+    try{
+      if(_acctStage === "signin"){
+        const em = needEmail(); if(!em) return;
+        const p = val("pw"); if(!p){ toast("Enter your password", "pink"); return; }
+        await cloudSignInPassword(em, p);
+      } else if(_acctStage === "create"){
+        const em = needEmail(); if(!em) return;
+        const p = needPw(); if(!p) return;
+        const done = await cloudCreateAccount(em, p);
+        if(!done){ _acctCodeFor = "signup"; go("code"); }
+      } else if(_acctStage === "reset"){
+        const em = needEmail(); if(!em) return;
+        await cloudSendReset(em);
+        _acctCodeFor = "reset"; go("code");
+      } else if(_acctStage === "code"){
+        const c = val("code").replace(/\D/g, "");
+        if(c.length < 6){ toast("Enter the code from the email", "pink"); return; }
+        let p = "";
+        if(_acctCodeFor === "reset"){ p = needPw(); if(!p) return; }
+        await cloudFinishCode(_acctEmail, c, p);
+      }
+    }catch(err){ toast(String(err && err.message || err), "err"); }
+    finally{ _acctBusy = false; }
+  });
+}
+function _localHasLog(raw){
+  try{ const st = JSON.parse(raw || "null"); return !!(st && ((st.profile && st.profile.onboarded) || Object.keys(st.days || {}).length)); }catch(e){ return false; }
+}
+// Decide what this device shows for the person who just signed in, then
+// reload (the whole app is built from KEY at load, the same way a colour
+// change reloads).
+async function cloudAdopt(user){
+  const uid = user.id, userKey = "bermo.tracker.u." + uid, ANON = "bermo.tracker.v1";
+  const finish = () => { try{ localStorage.setItem("bermo.cloud.uid", uid); }catch(e){ _report("cloud uid", e); } location.reload(); };
+  let anonRaw = null;
+  try{ if(localStorage.getItem(userKey)) return finish(); anonRaw = localStorage.getItem(ANON); }catch(e){ _report("cloud adopt", e); }
+  if(!_localHasLog(anonRaw)) return finish();
+  // This device already holds a log from before signing in.
+  let hasCloud = true;
+  try{ const r = await cloudRpc("pull_user_docs", { p_since: null, p_limit: 1 }); hasCloud = !!(r && r.docs && r.docs.length); }catch(e){ _report("cloud adopt pull", e); }
+  const claim = () => {
+    try{ localStorage.setItem(userKey, anonRaw); localStorage.setItem(ANON + ".before-account", anonRaw); localStorage.removeItem(ANON); }catch(e){ _report("cloud claim", e); }
+    finish();
+  };
+  if(!hasCloud) return claim();     // new account: the log on this device becomes the account's log
+  if(!$("#gate").classList.contains("hidden")) $("#modal").classList.add("over-gate");
+  openModal("Add this device's log?", `
+    <p class="hn-intro">This device has a log that is not in your account yet. Add it to your account, or leave it off?</p>
+    <p class="hn-intro">Adding keeps everything from both. If someone else used this device before you, leave it off.</p>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" id="adoptSkip">Leave it off</button>
+      <button class="btn btn-cyan" id="adoptAdd">Add it</button>
+    </div>`, () => {
+    document.getElementById("adoptSkip").addEventListener("click", () => { closeModal(); finish(); });
+    document.getElementById("adoptAdd").addEventListener("click", () => { closeModal(); claim(); });
+  });
+}
+async function cloudSignOut(){
+  let pending = true;
+  try{ await cloudSync(); pending = _cloudPending(); }catch(e){ _report("cloud signout sync", e); }
+  const go = async () => {
+    try{ const sb = await cloudClient(); await sb.auth.signOut(); }catch(e){ _report("cloud signout", e); }
+    try{
+      // a shared phone or front-desk tablet must not keep the last person's log
+      if(!pending){ localStorage.removeItem(KEY); localStorage.removeItem(CLOUD_SYNC_KEY); }
+      localStorage.removeItem("bermo.cloud.uid");
+    }catch(e){ _report("cloud signout clear", e); }
+    location.reload();
+  };
+  if(!pending) return go();
+  confirmDestructive({ title: "Not everything is saved yet", body: "This device is offline or the last save did not finish. If you sign out now, the unsaved entries stay on this device and are sent the next time you sign in here.", cta: "Sign out" }, go);
+}
+function cloudDeleteAccount(){
+  confirmDestructive({
+    title: "Delete your account?",
+    body: "Your sign-in and everything saved in your account are deleted for good: meals, workouts, weigh-ins, goals. A gym keeps its own class records. There is no undo.",
+    warn: "Export a backup first if you want a copy.", cta: "Delete my account", exportFirst: true,
+  }, async () => {
+    try{
+      await cloudRpc("delete_my_account");
+      try{ const sb = await cloudClient(); await sb.auth.signOut(); }catch(e){ _report("cloud signout", e); }
+      try{ localStorage.removeItem(KEY); localStorage.removeItem(CLOUD_SYNC_KEY); localStorage.removeItem("bermo.cloud.uid"); }catch(e){ _report("cloud delete clear", e); }
+      location.reload();
+    }catch(e){ toast(String(e.message || e), "err"); }
+  });
+}
+
+// ---- gym actions ------------------------------------------------------
+async function _cloudGymChanged(){ _cloudGymsAt = 0; await cloudSync(); renderAccount(); try{ renderCoachSetting(); }catch(e){ _report("coach setting", e); } }
+function cloudCreateGym(){
+  openNameModal({ title: "Set up a gym", label: "Gym name", placeholder: "Your gym", cta: "Create",
+    intro: "You become the owner. The coach hub on this phone becomes the gym's hub, and you can invite coaches and members." }, async (name) => {
+    try{
+      const id = await cloudRpc("create_gym", { p_name: name.slice(0, 80) });
+      const m = cloudMeta(); m.gym = { id, shadow: {}, cursor: null, role: "owner", name, fresh: true }; cloudMetaSave();
+      coachSt().enabled = true; save();
+      toast("Gym created", "cyan"); await _cloudGymChanged();
+    }catch(e){ toast(String(e.message || e), "err"); }
+  });
+}
+async function cloudJoin(raw){
+  const code = String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if(code.length < 8){ toast("Enter the code from your coach", "pink"); return; }
+  try{
+    const res = code.length >= 10
+      ? await cloudRpc("claim_member", { p_code: code })
+      : await cloudRpc("join_gym", { p_code: code, p_name: String(state.profile.name || "").slice(0, 40) });
+    if(!res || !res.ok){
+      const why = res && res.error;
+      toast(why === "too_many_tries" ? "Too many tries. Wait an hour, then try again." : why === "already_linked" ? "You are already linked in this gym" : "That code did not work. Ask your coach for a new one.", "pink");
+      return;
+    }
+    toast("You are in", "cyan"); await _cloudGymChanged();
+  }catch(e){ toast(String(e.message || e), "err"); }
+}
+async function cloudInvite(role){
+  const g = cloudMeta().gym; if(!g) return;
+  try{
+    const code = await cloudRpc("create_invite", { p_gym: g.id, p_role: role });
+    _acctCode = { text: code.slice(0, 4) + "-" + code.slice(4), note: role === "coach" ? "Coach code. Works once per coach for 14 days. Only share it with people who should see every member." : "Member code. Good for 14 days. Members type it in Settings, Account." };
+    renderAccount();
+  }catch(e){ toast(String(e.message || e), "err"); }
+}
+async function cloudClaimCode(memberId){
+  const g = cloudMeta().gym; if(!g || !memberId) return;
+  try{
+    const code = await cloudRpc("make_claim_code", { p_gym: g.id, p_member: memberId });
+    const m = coachMember(memberId);
+    _acctCode = { text: code.slice(0, 5) + "-" + code.slice(5), note: "Personal code for " + (m ? m.name : "this member") + ". Works once. It gives them their own history, so only they should get it." };
+    renderAccount();
+  }catch(e){ toast(/already linked/.test(String(e.message)) ? "That member already has an account linked" : String(e.message || e), "err"); }
+}
+function cloudLeaveGym(){
+  const g = cloudMeta().gym; if(!g) return;
+  confirmDestructive({ title: "Leave " + (g.name || "this gym") + "?", body: "You stop getting class lifts from this gym. What is already in your log stays.", cta: "Leave" }, async () => {
+    try{ await cloudRpc("leave_gym", { p_gym: g.id }); toast("Left the gym", "cyan"); await _cloudGymChanged(); }
+    catch(e){ toast(String(e.message || e), "err"); }
+  });
+}
+
+// ---- Settings → Account card -----------------------------------------
+function _cloudRenderStatus(){
+  const el = document.getElementById("acctStatus"); if(!el) return;
+  if(!cloudSignedIn()){ el.textContent = "off"; el.className = "card-meta"; return; }
+  const m = cloudMeta();
+  el.setAttribute("data-at", m.last || "");
+  const bad = _cloudErr || _cloudNeedsUpdate;
+  el.className = "card-meta" + (bad ? " is-err" : " is-on");
+  el.textContent = _cloudNeedsUpdate ? "update the app to keep saving"
+    : _cloudErr ? (navigator.onLine ? _cloudErr : "offline, will save later")
+    : !navigator.onLine ? "offline, will save later"
+    : ("saved " + _gptAgo(m.last));
+}
+function renderAccount(){
+  const card = document.getElementById("acctCard"); if(!card) return;
+  card.classList.toggle("hidden", !cloudConfigured());
+  const link = document.getElementById("gateSignIn"); if(link) link.classList.toggle("hidden", !cloudConfigured() || cloudSignedIn());
+  if(!cloudConfigured()) return;
+  const body = document.getElementById("acctBody");
+  if(body.contains(document.activeElement) && /^(INPUT|SELECT)$/.test(document.activeElement.tagName)){ _cloudRenderStatus(); return; }
+  const m = cloudSignedIn() ? cloudMeta() : null;
+  let h = "";
+  if(!m){
+    h = _acctAuthHtml();
+  } else {
+    const g = m.gym, staff = g && g.role !== "member";
+    h = `<p class="gpt-p">Signed in as <b>${escape(m.email || "your account")}</b>. Your log is saved to your account and kept on this device for when there is no signal.</p>`;
+    if(m.signedOut) h += `<p class="gpt-p">Your sign-in on this device ran out. Sign out, then sign in again to keep saving.</p>`;
+    if(!g){
+      h += `<p class="gpt-p">Part of a gym? Enter the code from your coach.</p>
+        <form id="acctJoinForm" class="form form-grid">
+          <label class="span-2"><span>Gym code</span><input type="text" id="acctJoinCode" autocomplete="off" autocapitalize="characters" maxlength="14" placeholder="ABCD-2345"></label>
+          <button type="submit" class="btn btn-cyan">Join</button>
+          <button type="button" class="btn btn-ghost" id="acctNewGym">Set up a gym</button>
+        </form>`;
+    } else if(staff){
+      const open = coachSt().members;
+      h += `<p class="gpt-p">Gym: <b>${escape(g.name || "")}</b>, you are ${g.role === "owner" ? "the owner" : "a coach"}. The coach hub is shared with every coach of this gym.</p>
+        <div class="form form-grid">
+          <button type="button" class="btn btn-cyan" id="acctInvMember">Get a member code</button>
+          ${g.role === "owner" ? `<button type="button" class="btn btn-ghost" id="acctInvCoach">Get a coach code</button>` : ""}
+          ${open.length ? `<label class="span-2"><span>Give an existing member their history</span><select id="acctClaimSel"><option value="">Choose a member</option>${open.map(x => `<option value="${escape(x.id)}">${escape(x.name)}</option>`).join("")}</select></label>` : ""}
+        </div>`;
+      if(_acctCode) h += `<div class="gpt-url" id="acctCodeOut">${escape(_acctCode.text)}</div><p class="gpt-p">${escape(_acctCode.note)}</p>`;
+    } else {
+      h += `<p class="gpt-p">Gym: <b>${escape(g.name || "")}</b>. The lifts your coach logs for you in class are added to your log.</p>
+        <div class="form form-grid"><button type="button" class="btn btn-ghost span-2" id="acctLeave">Leave this gym</button></div>`;
+    }
+    h += `<div class="form form-grid">
+        <button type="button" class="btn btn-ghost" id="acctSync">Save now</button>
+        <button type="button" class="btn btn-ghost" id="acctOut">Sign out</button>
+        <button type="button" class="btn btn-ghost span-2" id="acctPw">Set a new password</button>
+        <button type="button" class="btn btn-pink span-2" id="acctDelete">Delete my account</button>
+      </div>`;
+  }
+  body.innerHTML = h;
+  _cloudRenderStatus();
+  const by = (id) => document.getElementById(id);
+  const guard = (fn) => async (e) => {
+    if(e && e.preventDefault) e.preventDefault();
+    if(_acctBusy) return; _acctBusy = true;
+    try{ await fn(); }catch(err){ toast(String(err && err.message || err), "err"); }
+    finally{ _acctBusy = false; }
+  };
+  if(!m) _acctAuthBind(body, renderAccount);
+  if(by("acctJoinForm")) by("acctJoinForm").addEventListener("submit", guard(async () => { const v = by("acctJoinCode").value; by("acctJoinCode").blur(); await cloudJoin(v); }));
+  if(by("acctNewGym")) by("acctNewGym").addEventListener("click", cloudCreateGym);
+  if(by("acctInvMember")) by("acctInvMember").addEventListener("click", guard(() => cloudInvite("member")));
+  if(by("acctInvCoach")) by("acctInvCoach").addEventListener("click", guard(() => cloudInvite("coach")));
+  if(by("acctClaimSel")) by("acctClaimSel").addEventListener("change", guard(async () => { const v = by("acctClaimSel").value; by("acctClaimSel").blur(); await cloudClaimCode(v); }));
+  if(by("acctLeave")) by("acctLeave").addEventListener("click", cloudLeaveGym);
+  if(by("acctSync")) by("acctSync").addEventListener("click", guard(async () => { toast("Saving", "cyan"); const ok = await cloudSync(); toast(ok ? "Saved to your account" : (_cloudErr || "Could not save right now"), ok ? "cyan" : "pink"); }));
+  if(by("acctOut")) by("acctOut").addEventListener("click", guard(cloudSignOut));
+  if(by("acctPw")) by("acctPw").addEventListener("click", cloudSetPassword);
+  if(by("acctDelete")) by("acctDelete").addEventListener("click", cloudDeleteAccount);
+}
+// The welcome screen: sign in or create an account without filling in the
+// setup first. Same form as Settings → Account.
+function cloudGateSignIn(){
+  // the welcome screen sits above normal modals, so this one is raised over it
+  const lower = () => $("#modal").classList.toggle("over-gate", false);
+  $("#modal").classList.add("over-gate");
+  _acctStage = "signin";
+  openModal("Your account", `<div id="acctGate"></div>`, () => {});
+  $$("#modal [data-close]").forEach(b => b.addEventListener("click", lower, { once: true }));
+  const stage = () => {
+    const root = document.getElementById("acctGate"); if(!root) return;
+    root.innerHTML = _acctAuthHtml();
+    _acctAuthBind(root, stage);
+  };
+  stage();
+}
+
+// ---- start-up ---------------------------------------------------------
+// A person signed in on this device but their log is not here yet (new
+// phone): fetch it BEFORE deciding between the app and the setup screen,
+// or they would be asked to set up from scratch.
+function cloudNeedsFirstFetch(){ return cloudSignedIn() && !state.profile.onboarded && navigator.onLine; }
+async function cloudFirstFetch(){
+  const note = document.getElementById("cloudWait"); if(note) note.classList.remove("hidden");
+  try{ await Promise.race([cloudSync(), new Promise(r => setTimeout(r, 12000))]); }catch(e){ _report("cloud first", e); }
+  if(note) note.classList.add("hidden");
+}
+onReady(() => {
+  const link = document.getElementById("gateSignIn");
+  if(link){ link.classList.toggle("hidden", !cloudConfigured() || cloudSignedIn()); link.addEventListener("click", cloudGateSignIn); }
+  if(!cloudConfigured()) return;
+  if(!cloudSignedIn()){
+    // a session exists but this device lost its pointer (storage partly cleared): pick it back up
+    cloudClient().then(sb => sb.auth.getSession()).then(s => { const u = s && s.data && s.data.session && s.data.session.user; if(u) cloudAdopt(u); }).catch(e => _report("cloud session", e));
+    return;
+  }
+  try{ const note = sessionStorage.getItem("bermo.cloud.note"); if(note){ sessionStorage.removeItem("bermo.cloud.note"); setTimeout(() => toast(note, "pink"), 900); } }catch(e){ _report("cloud note", e); }
+  if(!cloudNeedsFirstFetch()) _cloudSchedule(800);
+  document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") _cloudSchedule(500); else if(_cloudPending()) cloudSync(); });
+  window.addEventListener("online", () => _cloudSchedule(500));
+  window.addEventListener("offline", _cloudRenderStatus);
+  // coaches share one live class sheet: check more often than a member needs
+  setInterval(() => { if(document.visibilityState === "visible" && !_cloudBusy) _cloudSchedule(0); }, 45000);
+});
+
 
 // ---------- SINGLE INIT ----------
 document.addEventListener("DOMContentLoaded", () => {

@@ -6,3 +6,8 @@ studio/.sanity/
 
 # her business footage for the advent calendar stays out of the public repo
 advent/videos/
+
+# weekly health check output (rewritten on every run)
+tracker/tests/health-report/
+# local Vercel link
+.vercel
